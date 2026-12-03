@@ -729,7 +729,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.26';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.27';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -1627,7 +1627,18 @@ function paparGilir(){
     HR.buang(b.dataset.buang); toast('Rekod dibuang daripada peranti.','ok'); paparGilir();
   });
 }
-const verLama=(a,b)=>{ const x=String(a).split('.').map(Number), y=String(b).split('.').map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)<(y[i]||0); } return false; };
+/* Bandingan versi (SAMA dalam Portal, SPP & Sistem Perekodan): true jika a LEBIH BAHARU daripada b.
+ * Setiap segmen = nombor + huruf pilihan, cth. '17.26' < '17.27', '2026.12.03' < '2026.12.03m' < '2026.12.04'. */
+function versiLebihBaharu(a, b) {
+  var x = String(a || '').split('.'), y = String(b || '').split('.');
+  for (var i = 0; i < Math.max(x.length, y.length); i++) {
+    var p = /^(\d*)(.*)$/.exec(x[i] || ''), q = /^(\d*)(.*)$/.exec(y[i] || '');
+    var na = Number(p[1] || 0), nb = Number(q[1] || 0);
+    if (na !== nb) return na > nb;
+    if (p[2] !== q[2]) return p[2] > q[2];
+  }
+  return false;
+}
 /** Bar sistem: mod penyelenggaraan (semua pengguna) dan versi Code.gs / index.html tidak sepadan (pentadbir). */
 function renderSysBar(){
   const el=$('#sysBar'); if(!el) return;
@@ -1636,7 +1647,7 @@ function renderSysBar(){
     ? `${ik('wrench',1)}<b>Mod penyelenggaraan HIDUP.</b> Pengguna lain tidak boleh menyimpan; rekod mereka disimpan dalam peranti. <button id="sysOff">Matikan</button>`
     : `${ik('wrench',1)}<b>Sistem dalam penyelenggaraan</b>${s.ModSelenggaraMesej?': '+esc(s.ModSelenggaraMesej):''}. Rekod baharu disimpan dalam peranti dan dihantar selepas penyelenggaraan selesai.`);
   if(isAdmin()&&S.versiKod&&S.versiKod!==APP_VERSI){ merah=true;
-    m.push(`${ik('alert',1)}<b>Versi tidak sepadan:</b> index.html ${esc(APP_VERSI)} tetapi Code.gs ${esc(S.versiKod)}. Kemas kini ${verLama(S.versiKod,APP_VERSI)?'<b>Code.gs</b> dan Deploy versi baharu':'<b>index.html</b> di GitHub Pages'} supaya kedua-duanya sama.`); }
+    m.push(`${ik('alert',1)}<b>Versi tidak sepadan:</b> index.html ${esc(APP_VERSI)} tetapi Code.gs ${esc(S.versiKod)}. Kemas kini ${versiLebihBaharu(APP_VERSI,S.versiKod)?'<b>Code.gs</b> dan Deploy versi baharu':'<b>index.html</b> di GitHub Pages'} supaya kedua-duanya sama.`); }
   el.innerHTML=m.map(x=>`<div>${x}</div>`).join(''); el.classList.toggle('merah',merah); el.classList.toggle('hidden',!m.length);
   if($('#sysOff')) $('#sysOff').onclick=async()=>{ try{ const r=await api('saveSettings',{ModSelenggara:'TIDAK'}); S.set=r.settings; renderSysBar(); toast('Mod penyelenggaraan dimatikan.','ok'); }catch(e){ toast(e.message,'err'); } };
 }
@@ -1680,7 +1691,7 @@ function ambilTiketSso(){
 }
 // Tab sistem yang sudah terbuka menerima tiket portal (hanya #sso berubah, halaman tidak dimuat semula): muat semula untuk memprosesnya
 window.addEventListener('hashchange',()=>{ if(/[#&]sso=/.test(location.hash)) location.reload(); });
-/* ===== Portal SMKJD: gerbang log masuk & isyarat sesi tamat (CFG ditetapkan oleh setiap sistem) =====
+/* ===== Portal SMKJD: gerbang log masuk (gerbang.js dihos oleh portal; sistem ini hanya menyediakan CFG) =====
  * - Mod log masuk terus (BUKA / TUTUP / PENTADBIR) dibaca daripada pelayan sistem dan disimpan dalam peranti.
  *   TUTUP: borang log masuk disorok, diganti dengan butang ke Portal SMKJD. PENTADBIR: nota mod kecemasan.
  * - Jika sistem dibuka dalam bingkai portal dan sesinya tamat (skrin log masuk muncul semula), portal dimaklumkan
@@ -1688,87 +1699,46 @@ window.addEventListener('hashchange',()=>{ if(/[#&]sso=/.test(location.hash)) lo
 (function () {
   var CFG = { token: function () { return (typeof S !== 'undefined' && S.token) || ''; }, view: '#login', form: '#lgForm', sorok: ['#gWrap'],
     ambilMod: function () { return api('info', { logoId: LS.get('dm_logo_id') || '' }).then(function (i) { return { mod: i.modLogMasuk, portalUrl: i.portalUrl }; }); } };
-  var LSK = 'portal_gerbang';
+  /* ---- Pemuat gerbang Portal SMKJD (SAMA dalam setiap sistem; hanya CFG di atas berbeza) ----
+   * Gerbang sebenar (mod log masuk terus, kad makluman, isyarat sesi tamat) ialah gerbang.js di laman portal.
+   * Salinan terakhir disimpan dalam peranti dan dijalankan serta-merta; salinan baharu diambil di latar belakang
+   * dan digunakan pada pembukaan berikutnya. Sebelum gerbang dimuat, panggilan kepada __portalGerbang__ dipegang. */
+  window.__GERBANG_CFG__ = CFG;
+  var LSK = 'portal_gerbang', JSK = 'portal_gerbang_js', SAH = /^https:\/\/[^\s"'<>]+$/;
   function baca() { try { return JSON.parse(localStorage.getItem(LSK) || 'null') || {}; } catch (e) { return {}; } }
-  function simpan(o) { try { localStorage.setItem(LSK, JSON.stringify(o)); } catch (e) {} }
+  function simpanUrl(u) { if (!SAH.test(u || '')) return; try { var o = baca(); o.url = u; localStorage.setItem(LSK, JSON.stringify(o)); } catch (e) {} }
   var mp = /[#&]portal=([^&]+)/.exec(location.hash || '');
-  if (mp) { try { var u0 = decodeURIComponent(mp[1]); if (/^https:\/\/[^\s"'<>]+$/.test(u0)) { var o0 = baca(); o0.url = u0; simpan(o0); } } catch (e) {} }
-  function urlPortal() { var u = baca().url || ''; return /^https:\/\/[^\s"'<>]+$/.test(u) ? u : ''; }
-  var panel = null;
-  function lukis(mod) {
-    var f = document.querySelector(CFG.form);
-    if (!f || !f.parentNode) return;
-    if (!panel) { panel = document.createElement('div'); panel.id = 'portal-gerbang'; f.parentNode.insertBefore(panel, f); }
-    var tutup = mod === 'TUTUP', kec = mod === 'PENTADBIR', url = urlPortal();
-    f.style.display = tutup ? 'none' : '';
-    (CFG.sorok || []).forEach(function (s) { var e = document.querySelector(s); if (e) e.style.display = tutup ? 'none' : ''; });
-    if (!tutup && !kec) { panel.innerHTML = ''; return; }
-    panel.innerHTML = '<div style="border:1px solid #dfe3ea;border-radius:10px;padding:16px;margin:0 0 16px;text-align:left;background:#f8fafc;font-family:inherit">' +
-      '<div style="font-weight:700;color:#1a2233;font-size:15px;margin-bottom:4px">' + (tutup ? 'Log masuk melalui Portal SMKJD' : 'Mod kecemasan') + '</div>' +
-      '<div style="font-size:13.5px;color:#5b6577;line-height:1.55">' + (tutup ? 'Sistem ini dibuka melalui Portal SMKJD. Log masuk sekali di portal untuk membuka semua sistem sekolah anda.'
-        : 'Buat sementara, log masuk terus hanya untuk pentadbir sistem. Pengguna lain sila gunakan Portal SMKJD.') + '</div>' +
-      (url ? '<a href="' + url + '" target="_top" style="display:inline-block;margin-top:12px;background:#16305f;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px;text-decoration:none">Buka Portal SMKJD</a>' : '') + '</div>';
+  if (mp) { try { simpanUrl(decodeURIComponent(mp[1])); } catch (e) {} }
+  var giliran = window.__GERBANG_GILIRAN__ = [];
+  var tunda = function (n) { return function () { giliran.push([n, arguments]); }; };
+  window.__portalGerbang__ = { sementara: true, semak: tunda('semak'), tandaSso: tunda('tandaSso'), semakKad: tunda('semakKad'),
+    mod: function () { return baca().mod || ''; }, url: function () { var u = baca().url || ''; return SAH.test(u) ? u : ''; } };
+  var sedia = function () { return !window.__portalGerbang__.sementara; };
+  var jalan = function (teks) { if (sedia()) return; try { var s = document.createElement('script'); s.textContent = teks; (document.head || document.documentElement).appendChild(s); } catch (e) {} };   // skrip sebaris (dibenarkan CSP 'unsafe-inline'; tanpa eval)
+  var simpanan = ''; try { simpanan = localStorage.getItem(JSK) || ''; } catch (e) {}
+  if (simpanan) jalan(simpanan);
+  var ambil = function (u) {
+    var alamat; try { alamat = new URL('gerbang.js', u).href; } catch (e) { return; }
+    fetch(alamat + '?_v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      if (!t || t.indexOf('__pasangGerbangPortal__') < 0) throw new Error('tiada');
+      if (t !== simpanan) { try { localStorage.setItem(JSK, t); } catch (e) {} }
+      jalan(t);
+    }).catch(function () {
+      if (sedia()) return;
+      var s = document.createElement('script'); s.src = alamat; s.async = true; document.head.appendChild(s);
+    });
+  };
+  var u0 = window.__portalGerbang__.url();
+  if (u0) ambil(u0);
+  else {
+    // alamat portal belum diketahui: tanya pelayan sistem (portal menetapkannya semasa menukar mod)
+    var cubaUrl = function (n) {
+      var p = null; try { p = CFG.ambilMod(); } catch (e) { p = null; }
+      if (!p) { if (n < 6) setTimeout(function () { cubaUrl(n + 1); }, 2000); return; }   // pelayan sistem belum sedia
+      Promise.resolve(p).then(function (r) { if (r && SAH.test(r.portalUrl || '')) { simpanUrl(r.portalUrl); ambil(r.portalUrl); } }).catch(function () {});
+    };
+    if (document.readyState === 'complete') cubaUrl(0); else window.addEventListener('load', function () { cubaUrl(0); });
   }
-  function semak() {
-    var o = baca();
-    if (o.mod) lukis(o.mod);
-    try {
-      Promise.resolve(CFG.ambilMod()).then(function (r) {
-        if (!r || !r.mod) return;
-        var o2 = baca(); o2.mod = r.mod; if (r.portalUrl) o2.url = r.portalUrl; simpan(o2); lukis(r.mod);
-      }).catch(function () {});
-    } catch (e) {}
-  }
-  var dlmBingkai = window.parent && window.parent !== window;
-  /* ---- Kad makluman: sesi ini dibuka terus, bukan melalui Portal SMKJD ----
-   * Dipaparkan selepas log masuk jika sistem ini sudah disambungkan ke portal (alamat portal diketahui),
-   * sesi semasa tidak dibuka melalui portal, dan halaman tidak berada dalam bingkai portal. Boleh ditutup
-   * (tidak dipaparkan lagi bagi sesi itu). */
-  function tagSesi() { var t = ''; try { t = String(CFG.token() || ''); } catch (e) {} return t ? t.slice(-12) : ''; }
-  function tandaSso() { var tg = tagSesi(); if (!tg) return; var o = baca(); o.sso = tg; simpan(o); buangKad(); }
-  function buangKad() { var k = document.getElementById('portal-kad'); if (k && k.parentNode) k.parentNode.removeChild(k); }
-  function semakKad() {
-    buangKad();
-    if (dlmBingkai) return;
-    var v = document.querySelector(CFG.view); if (!v || !v.classList.contains('hidden')) return;   // belum log masuk
-    if (window.__PORTAL_MASUK__) { tandaSso(); return; }
-    var tg = tagSesi(), o = baca(), url = urlPortal();
-    if (!tg || !url || o.sso === tg || o.mod === 'TUTUP') return;
-    try { if (sessionStorage.getItem('portal_kad_tutup') === tg) return; } catch (e) {}
-    var kec = o.mod === 'PENTADBIR';
-    var k = document.createElement('div');
-    k.id = 'portal-kad'; k.setAttribute('role', 'status'); k.setAttribute('aria-live', 'polite');
-    k.setAttribute('style', 'position:fixed;right:16px;bottom:16px;z-index:9980;max-width:380px;width:calc(100% - 32px);box-sizing:border-box;background:#fff;color:#1a2233;' +
-      'border:1px solid #dfe3ea;border-left:4px solid #c99a2e;border-radius:12px;padding:16px 16px 14px;box-shadow:0 12px 32px rgba(16,32,64,.18);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left');
-    k.innerHTML = '<div style="font-weight:700;font-size:15px;margin:0 22px 4px 0">' + (kec ? 'Mod kecemasan aktif' : 'Anda log masuk terus ke sistem ini') + '</div>' +
-      '<div style="color:#5b6577;font-size:13.5px">' + (kec
-        ? 'Anda masuk terus sebagai pentadbir sistem semasa mod kecemasan. Apabila Portal SMKJD pulih, tukar semula log masuk terus kepada Portal sahaja.'
-        : 'Gunakan Portal SMKJD untuk log masuk sekali bagi semua sistem sekolah, dengan perlindungan tambahan seperti pengesahan 2 langkah.') + '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a id="portal-kad-buka" href="' + url + '" style="background:#16305f;color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;font-size:13.5px;text-decoration:none">Buka Portal SMKJD</a>' +
-      '<button type="button" id="portal-kad-tutup" style="background:#fff;color:#1a2233;border:1px solid #cfd5df;padding:7px 14px;border-radius:8px;font-weight:600;font-size:13.5px;cursor:pointer">Tutup</button></div>' +
-      '<button type="button" id="portal-kad-x" aria-label="Tutup makluman" style="position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;background:none;color:#8a93a3;font-size:20px;line-height:1;cursor:pointer">&times;</button>';
-    var tutup = function () { try { sessionStorage.setItem('portal_kad_tutup', tg); } catch (e) {} buangKad(); };
-    document.body.appendChild(k);
-    document.getElementById('portal-kad-tutup').onclick = tutup; document.getElementById('portal-kad-x').onclick = tutup;
-  }
-  window.__portalGerbang__ = { semak: semak, mod: function () { return baca().mod || ''; }, url: urlPortal, tandaSso: tandaSso, semakKad: semakKad };
-  function pantau() {
-    var v = document.querySelector(CFG.view);
-    if (!v) { setTimeout(pantau, 300); return; }
-    var nampak = !v.classList.contains('hidden');
-    new MutationObserver(function () {
-      var n = !v.classList.contains('hidden');
-      if (!n && nampak) setTimeout(semakKad, 2500);
-      if (n && !nampak) {
-        buangKad();
-        semak();
-        if (dlmBingkai && window.__PORTAL_MASUK__) { window.__PORTAL_MASUK__ = false; try { window.parent.postMessage({ portal: 'tamat' }, '*'); } catch (e) {} }
-      }
-      nampak = n;
-    }).observe(v, { attributes: true, attributeFilter: ['class'] });
-    if (nampak) semak(); else setTimeout(semakKad, 3000);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pantau); else pantau();
 })();
 
 function isyaratPortal(j){ if(window.parent&&window.parent!==window){ try{ window.parent.postMessage({portal:j},'*'); }catch(e){} } }
@@ -4350,7 +4320,7 @@ async function checkUpdate(){
     if(!r.ok) return;
     const t=await r.text(), m=t.match(/const APP_VERSI = '([^']+)'/);
     if(!m) return;
-    if(verLama(APP_VERSI, m[1])) showUpdate(m[1]);               // pelayan lebih baharu
+    if(versiLebihBaharu(m[1], APP_VERSI)) showUpdate(m[1]);               // pelayan lebih baharu
     else if(UPD.shown && !$('#updBar').classList.contains('hidden')) $('#updBar').classList.add('hidden');
   }catch(e){}
 }
