@@ -728,7 +728,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 /* =====================================================================
    KONFIGURASI
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbz6Y7R92O10DAWw5pgEkTlS9bPkXoWccl-QA_lhylEFt-Ug_lLzE08L5GQmytY2sgZB/exec';
 const APP_VERSI = '17.19';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
@@ -1663,21 +1663,22 @@ function ambilTiketSso(){
   try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
   try{ return decodeURIComponent(m[1]); }catch(e){ return ''; }
 }
-// Tab sistem yang sudah terbuka menerima tiket portal (hanya #sso berubah, halaman tidak dimuat semula): muat semula untuk memprosesnya
-window.addEventListener('hashchange',()=>{ if(/[#&]sso=/.test(location.hash)) location.reload(); });
+function isyaratPortal(j){ if(window.parent&&window.parent!==window){ try{ window.parent.postMessage({portal:j},'*'); }catch(e){} } }
 async function init(){
   const tiketSso=ambilTiketSso();
   if(tiketSso){
+    isyaratPortal('mula');
     try{
       if(S.latihan){ S.latihan=false; LS.del('dm_latihan'); }
       acClear(); S.token=''; LS.del('dm_token'); LS.del('dm_boot');
       const r=await api('loginPortal',{tiket:tiketSso,peranti:perantiDesc()});
       S.token=r.token; LS.set('dm_token',r.token); S.view='dashboard';
       await boot({welcome:true});
+      isyaratPortal('sedia');
       return;
     }catch(e){
       S.token=''; LS.del('dm_token');
-      showLogin();
+      showLogin(); isyaratPortal('sedia');
       try{ const i=await api('info',{logoId:LS.get('dm_logo_id')||''}); applyBrand(i.NamaSekolah,i.NamaSistem,takeLogo(i)); LS.set('dm_bg_ov',i.loginOverlay); applyLoginBg(i.loginBgId,i.loginOverlay); setupGoogle(i.googleClientId); }catch(x){}
       $('#lgErr').textContent=(e.message||'Log masuk melalui portal gagal.')+' Anda boleh log masuk menggunakan ID dan kata laluan sistem ini.';
       return;
