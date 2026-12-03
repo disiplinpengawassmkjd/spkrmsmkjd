@@ -729,7 +729,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbz6Y7R92O10DAWw5pgEkTlS9bPkXoWccl-QA_lhylEFt-Ug_lLzE08L5GQmytY2sgZB/exec';
-const APP_VERSI = '17.18';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.19';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -1657,7 +1657,30 @@ function setupGoogle(clientId){
   const sc=document.createElement('script'); sc.src='https://accounts.google.com/gsi/client'; sc.async=true; sc.onload=go; document.head.appendChild(sc);
 }
 
+/* ---------- Log masuk melalui Portal SMKJD (SSO): halaman dibuka dengan #sso=<tiket> ---------- */
+function ambilTiketSso(){
+  const m=/[#&]sso=([^&]+)/.exec(location.hash||''); if(!m) return '';
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  try{ return decodeURIComponent(m[1]); }catch(e){ return ''; }
+}
 async function init(){
+  const tiketSso=ambilTiketSso();
+  if(tiketSso){
+    try{
+      if(S.latihan){ S.latihan=false; LS.del('dm_latihan'); }
+      acClear(); S.token=''; LS.del('dm_token'); LS.del('dm_boot');
+      const r=await api('loginPortal',{tiket:tiketSso,peranti:perantiDesc()});
+      S.token=r.token; LS.set('dm_token',r.token); S.view='dashboard';
+      await boot({welcome:true});
+      return;
+    }catch(e){
+      S.token=''; LS.del('dm_token');
+      showLogin();
+      try{ const i=await api('info',{logoId:LS.get('dm_logo_id')||''}); applyBrand(i.NamaSekolah,i.NamaSistem,takeLogo(i)); LS.set('dm_bg_ov',i.loginOverlay); applyLoginBg(i.loginBgId,i.loginOverlay); setupGoogle(i.googleClientId); }catch(x){}
+      $('#lgErr').textContent=(e.message||'Log masuk melalui portal gagal.')+' Anda boleh log masuk menggunakan ID dan kata laluan sistem ini.';
+      return;
+    }
+  }
   if(S.token){
     // 1) Papar serta-merta dari data tersimpan  2) Kemas kini dari pelayan di latar belakang
     if(bootCached()){
