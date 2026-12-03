@@ -729,7 +729,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.25';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.26';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -1163,13 +1163,28 @@ function skopText(){ return kitaranOn() ? 'secara berterusan sehingga murid tama
 
 /* ---------- Penjenamaan ---------- */
 /** Simpan logo dalam peranti; pelayan hanya menghantar logo apabila ia berubah. */
+/* Logo sekolah disimpan dalam peranti (dm_logo + dm_logo_id). ID hanya dihantar ke pelayan jika logo itu
+   BENAR-BENAR ada dalam peranti; jika simpanan gagal (storan penuh), pelayan menghantar logo semula dan
+   logo tidak "hilang" pada skrin pembukaan. */
+let LOGO_MEMORI = '';
+function idLogoSimpanan(){ return LS.get('dm_logo') ? (LS.get('dm_logo_id')||'') : ''; }
 function takeLogo(d){
-  if(d.logo!=null){ if(d.logoId){ LS.set('dm_logo',d.logo); LS.set('dm_logo_id',d.logoId); } else { LS.del('dm_logo'); LS.del('dm_logo_id'); } return d.logo; }
-  return d.logoId && LS.get('dm_logo_id')===d.logoId ? (LS.get('dm_logo')||'') : '';
+  if(d.logo!=null){
+    if(d.logoId && d.logo){ LS.set('dm_logo',d.logo); LS.set('dm_logo_id',d.logoId); if(LS.get('dm_logo')!==d.logo) LS.del('dm_logo_id'); }
+    else { LS.del('dm_logo'); LS.del('dm_logo_id'); }
+    return (LOGO_MEMORI = d.logo || '');
+  }
+  if(d.logoId && LS.get('dm_logo_id')===d.logoId && LS.get('dm_logo')) return (LOGO_MEMORI = LS.get('dm_logo'));
+  return d.logoId ? LOGO_MEMORI : '';
+}
+/** Gambar logo dengan sandaran: logo sekolah -> logo.png -> logo terbina. */
+function pasangSandaranLogo(img){
+  if(!img) return;
+  img.onerror=function(){ if(this.dataset.sandaran==='2') return; if(this.dataset.sandaran==='1'){ this.dataset.sandaran='2'; this.src=SVG_LOGO; } else { this.dataset.sandaran='1'; this.src=DEF_LOGO; } };
 }
 function applyBrand(school, sys, logo){
   const src = logo || DEF_LOGO;
-  ['#lgLogo','#hdLogo','#pwLogo'].forEach(s=>$(s).src=src);
+  ['#lgLogo','#hdLogo','#pwLogo','#welLogo'].forEach(s=>{ const el=$(s); if(!el) return; pasangSandaranLogo(el); delete el.dataset.sandaran; el.src=src; });
   if(logo) $('#favicon').href=logo;
   $('#lgSchool').textContent = school || 'Sistem Perekodan Kesalahan Ringan Murid';
   $('#hdSchool').textContent = school || '';
@@ -1774,7 +1789,7 @@ async function init(){
     }catch(e){
       S.token=''; LS.del('dm_token');
       showLogin(); isyaratPortal('sedia');
-      try{ const i=await api('info',{logoId:LS.get('dm_logo_id')||''}); applyBrand(i.NamaSekolah,i.NamaSistem,takeLogo(i)); LS.set('dm_bg_ov',i.loginOverlay); applyLoginBg(i.loginBgId,i.loginOverlay); setupGoogle(i.googleClientId); }catch(x){}
+      try{ const i=await api('info',{logoId:idLogoSimpanan()}); applyBrand(i.NamaSekolah,i.NamaSistem,takeLogo(i)); LS.set('dm_bg_ov',i.loginOverlay); applyLoginBg(i.loginBgId,i.loginOverlay); setupGoogle(i.googleClientId); }catch(x){}
       $('#lgErr').textContent=(e.message||'Log masuk melalui portal gagal.')+(window.__portalGerbang__&&window.__portalGerbang__.mod()==='TUTUP'?' Buka semula sistem ini daripada Portal SMKJD.':' Anda boleh log masuk menggunakan ID dan kata laluan sistem ini.');
       return;
     }
@@ -1792,10 +1807,10 @@ async function init(){
     try{ await boot({welcome:true}); return; }
     catch(e){
       if(e.offline && LS.get('dm_boot')){ try{ S.offline=true; bootData(JSON.parse(LS.get('dm_boot')),{}); renderOffBar(); toast('Luar talian: memaparkan data terakhir yang disimpan.','err'); return; }catch(x){} }
-      if(e.code==='PWCHANGE'){ api('info',{logoId:LS.get('dm_logo_id')||''}).then(i=>{ applyBrand(i.NamaSekolah,i.NamaSistem,takeLogo(i)); LS.set('dm_bg_ov',i.loginOverlay); applyLoginBg(i.loginBgId,i.loginOverlay); }).catch(()=>{}); return; } }
+      if(e.code==='PWCHANGE'){ api('info',{logoId:idLogoSimpanan()}).then(i=>{ applyBrand(i.NamaSekolah,i.NamaSistem,takeLogo(i)); LS.set('dm_bg_ov',i.loginOverlay); applyLoginBg(i.loginBgId,i.loginOverlay); }).catch(()=>{}); return; } }
   }
   showLogin();
-  try{ const i=await api('info',{logoId:LS.get('dm_logo_id')||''}); applyBrand(i.NamaSekolah,i.NamaSistem,takeLogo(i)); LS.set('dm_bg_ov',i.loginOverlay); applyLoginBg(i.loginBgId,i.loginOverlay); setupGoogle(i.googleClientId); }
+  try{ const i=await api('info',{logoId:idLogoSimpanan()}); applyBrand(i.NamaSekolah,i.NamaSistem,takeLogo(i)); LS.set('dm_bg_ov',i.loginOverlay); applyLoginBg(i.loginBgId,i.loginOverlay); setupGoogle(i.googleClientId); }
   catch(e){ $('#lgErr').textContent=e.message; applyBrand('','',''); }
 }
 function showOnly(id){ ['#login','#pwc','#app'].forEach(s=>$(s).classList.toggle('hidden',s!==id)); document.body.classList.toggle('appbg',id==='#app'&&!!LS.get('dm_abg')&&!!(S.set&&S.set.AppBgId)); }
@@ -1861,7 +1876,7 @@ function showWelcome(){
   if(can('MOEIS')&&S.moeisBelum) info.push(`${S.moeisBelum} kemasukan MOEIS belum dibuat`);
   if(sahOn()&&S.menunggu) info.push(`${S.menunggu} rekod menunggu pengesahan`);
   w.innerHTML=`<div class="wel-box">
-    <img src="${S.logo||DEF_LOGO}" alt="">
+    <img id="welLogo" src="${S.logo||LOGO_MEMORI||DEF_LOGO}" alt="">
     <div class="wel-salam"><span>${sl.i}</span>${sl.t}</div>
     <div class="wel-nama">${esc(S.user.Nama)}</div>
     <div class="wel-jwt">${esc(jawatanUser())}</div>
@@ -1873,6 +1888,7 @@ function showWelcome(){
   </div>`;
   const tick=()=>{ const e=$('#welJam'); if(e) e.textContent=new Date().toLocaleTimeString('ms-MY',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); };
   tick(); clearInterval(welClock); welClock=setInterval(tick,1000);
+  pasangSandaranLogo($('#welLogo'));
   w.classList.remove('hidden','out');
   const close=()=>{ if(w.classList.contains('hidden')||w.classList.contains('out')) return; clearTimeout(welTimer); clearInterval(welClock);
     w.classList.add('out'); setTimeout(()=>w.classList.add('hidden'),430); document.removeEventListener('keydown',key); };
@@ -1882,7 +1898,7 @@ function showWelcome(){
 }
 async function boot(opt){
   opt=opt||{};
-  const d = await api('bootstrap',{dash:true,logoId:LS.get('dm_logo_id')||''});
+  const d = await api('bootstrap',{dash:true,logoId:idLogoSimpanan()});
   S.offline=false;
   d.logo=takeLogo(d);
   if(!d.latihan) LS.set('dm_boot',JSON.stringify(Object.assign({},d,{users:[],logo:'',bootAt:Date.now()})));
