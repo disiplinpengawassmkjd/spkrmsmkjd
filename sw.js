@@ -5,7 +5,8 @@
  *
  * Cara kerja:
  *  - Halaman aplikasi (index.html): RANGKAIAN DAHULU. Setiap kali dibuka / dimuat semula, versi terkini
- *    diambil terus daripada pelayan (memintas cache pelayar) dan salinannya disimpan untuk kegunaan luar talian.
+ *    diambil terus daripada pelayan (memintas cache pelayar DAN cache CDN GitHub Pages yang boleh menyimpan
+ *    salinan lama sehingga 10 minit) dan salinannya disimpan untuk kegunaan luar talian.
  *    Jika tiada internet, atau pelayan tidak menjawab dalam masa yang ditetapkan, salinan tersimpan dipaparkan.
  *  - Ikon, logo dan manifest: salinan tersimpan dipaparkan serta-merta dan dikemas kini di latar belakang.
  *  - Pustaka luar yang bervesi dalam alamatnya (SheetJS, jsDelivr @versi): disimpan sekali dan digunakan semula.
@@ -48,7 +49,9 @@ self.addEventListener('activate', e => {
 
 /** Ambil index.html terkini (memintas cache pelayar) dan simpan salinannya. */
 function ambilHalaman() {
-  return fetch(HALAMAN, { cache: 'no-store', credentials: 'same-origin' }).then(res => {
+  // ?_v= memaksa CDN GitHub Pages mengambil fail terkini (tanpanya, salinan lama boleh dihantar sehingga 10 minit
+  // selepas index.html dimuat naik, dan mesej "Versi baharu tersedia" akan berulang walaupun dimuat semula).
+  return fetch(HALAMAN + '?_v=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' }).then(res => {
     if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(HALAMAN, cp)); }
     return res;
   });
