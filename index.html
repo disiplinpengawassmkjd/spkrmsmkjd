@@ -1663,6 +1663,8 @@ function ambilTiketSso(){
   try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
   try{ return decodeURIComponent(m[1]); }catch(e){ return ''; }
 }
+// Tab sistem yang sudah terbuka menerima tiket portal (hanya #sso berubah, halaman tidak dimuat semula): muat semula untuk memprosesnya
+window.addEventListener('hashchange',()=>{ if(/[#&]sso=/.test(location.hash)) location.reload(); });
 function isyaratPortal(j){ if(window.parent&&window.parent!==window){ try{ window.parent.postMessage({portal:j},'*'); }catch(e){} } }
 async function init(){
   const tiketSso=ambilTiketSso();
