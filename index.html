@@ -729,7 +729,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.24';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.25';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -1671,7 +1671,7 @@ window.addEventListener('hashchange',()=>{ if(/[#&]sso=/.test(location.hash)) lo
  * - Jika sistem dibuka dalam bingkai portal dan sesinya tamat (skrin log masuk muncul semula), portal dimaklumkan
  *   ({portal:'tamat'}) supaya pengguna dibawa kembali ke portal. */
 (function () {
-  var CFG = { view: '#login', form: '#lgForm', sorok: ['#gWrap'],
+  var CFG = { token: function () { return (typeof S !== 'undefined' && S.token) || ''; }, view: '#login', form: '#lgForm', sorok: ['#gWrap'],
     ambilMod: function () { return api('info', { logoId: LS.get('dm_logo_id') || '' }).then(function (i) { return { mod: i.modLogMasuk, portalUrl: i.portalUrl }; }); } };
   var LSK = 'portal_gerbang';
   function baca() { try { return JSON.parse(localStorage.getItem(LSK) || 'null') || {}; } catch (e) { return {}; } }
@@ -1704,21 +1704,54 @@ window.addEventListener('hashchange',()=>{ if(/[#&]sso=/.test(location.hash)) lo
       }).catch(function () {});
     } catch (e) {}
   }
-  window.__portalGerbang__ = { semak: semak, mod: function () { return baca().mod || ''; }, url: urlPortal };
   var dlmBingkai = window.parent && window.parent !== window;
+  /* ---- Kad makluman: sesi ini dibuka terus, bukan melalui Portal SMKJD ----
+   * Dipaparkan selepas log masuk jika sistem ini sudah disambungkan ke portal (alamat portal diketahui),
+   * sesi semasa tidak dibuka melalui portal, dan halaman tidak berada dalam bingkai portal. Boleh ditutup
+   * (tidak dipaparkan lagi bagi sesi itu). */
+  function tagSesi() { var t = ''; try { t = String(CFG.token() || ''); } catch (e) {} return t ? t.slice(-12) : ''; }
+  function tandaSso() { var tg = tagSesi(); if (!tg) return; var o = baca(); o.sso = tg; simpan(o); buangKad(); }
+  function buangKad() { var k = document.getElementById('portal-kad'); if (k && k.parentNode) k.parentNode.removeChild(k); }
+  function semakKad() {
+    buangKad();
+    if (dlmBingkai) return;
+    var v = document.querySelector(CFG.view); if (!v || !v.classList.contains('hidden')) return;   // belum log masuk
+    if (window.__PORTAL_MASUK__) { tandaSso(); return; }
+    var tg = tagSesi(), o = baca(), url = urlPortal();
+    if (!tg || !url || o.sso === tg || o.mod === 'TUTUP') return;
+    try { if (sessionStorage.getItem('portal_kad_tutup') === tg) return; } catch (e) {}
+    var kec = o.mod === 'PENTADBIR';
+    var k = document.createElement('div');
+    k.id = 'portal-kad'; k.setAttribute('role', 'status'); k.setAttribute('aria-live', 'polite');
+    k.setAttribute('style', 'position:fixed;right:16px;bottom:16px;z-index:9980;max-width:380px;width:calc(100% - 32px);box-sizing:border-box;background:#fff;color:#1a2233;' +
+      'border:1px solid #dfe3ea;border-left:4px solid #c99a2e;border-radius:12px;padding:16px 16px 14px;box-shadow:0 12px 32px rgba(16,32,64,.18);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left');
+    k.innerHTML = '<div style="font-weight:700;font-size:15px;margin:0 22px 4px 0">' + (kec ? 'Mod kecemasan aktif' : 'Anda log masuk terus ke sistem ini') + '</div>' +
+      '<div style="color:#5b6577;font-size:13.5px">' + (kec
+        ? 'Anda masuk terus sebagai pentadbir sistem semasa mod kecemasan. Apabila Portal SMKJD pulih, tukar semula log masuk terus kepada Portal sahaja.'
+        : 'Gunakan Portal SMKJD untuk log masuk sekali bagi semua sistem sekolah, dengan perlindungan tambahan seperti pengesahan 2 langkah.') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a id="portal-kad-buka" href="' + url + '" style="background:#16305f;color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;font-size:13.5px;text-decoration:none">Buka Portal SMKJD</a>' +
+      '<button type="button" id="portal-kad-tutup" style="background:#fff;color:#1a2233;border:1px solid #cfd5df;padding:7px 14px;border-radius:8px;font-weight:600;font-size:13.5px;cursor:pointer">Tutup</button></div>' +
+      '<button type="button" id="portal-kad-x" aria-label="Tutup makluman" style="position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;background:none;color:#8a93a3;font-size:20px;line-height:1;cursor:pointer">&times;</button>';
+    var tutup = function () { try { sessionStorage.setItem('portal_kad_tutup', tg); } catch (e) {} buangKad(); };
+    document.body.appendChild(k);
+    document.getElementById('portal-kad-tutup').onclick = tutup; document.getElementById('portal-kad-x').onclick = tutup;
+  }
+  window.__portalGerbang__ = { semak: semak, mod: function () { return baca().mod || ''; }, url: urlPortal, tandaSso: tandaSso, semakKad: semakKad };
   function pantau() {
     var v = document.querySelector(CFG.view);
     if (!v) { setTimeout(pantau, 300); return; }
     var nampak = !v.classList.contains('hidden');
     new MutationObserver(function () {
       var n = !v.classList.contains('hidden');
+      if (!n && nampak) setTimeout(semakKad, 2500);
       if (n && !nampak) {
+        buangKad();
         semak();
         if (dlmBingkai && window.__PORTAL_MASUK__) { window.__PORTAL_MASUK__ = false; try { window.parent.postMessage({ portal: 'tamat' }, '*'); } catch (e) {} }
       }
       nampak = n;
     }).observe(v, { attributes: true, attributeFilter: ['class'] });
-    if (nampak) semak();
+    if (nampak) semak(); else setTimeout(semakKad, 3000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pantau); else pantau();
 })();
@@ -1735,6 +1768,7 @@ async function init(){
       S.token=r.token; LS.set('dm_token',r.token); S.view='dashboard';
       await boot({welcome:true});
       window.__PORTAL_MASUK__=true;
+      if(window.__portalGerbang__) window.__portalGerbang__.tandaSso();
       isyaratPortal('sedia');
       return;
     }catch(e){
