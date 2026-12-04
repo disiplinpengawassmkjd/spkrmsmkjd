@@ -315,6 +315,10 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--jenama)}
 .b-none{background:#94a3b8}.b-off{background:#94a3b8}
 .b-BELUM{background:var(--berat-isi)}.b-PROSES{background:var(--jenama-kuning);color:#3b2f00}.b-SELESAI{background:var(--ringan-isi)}
 .b-arkib{background:#64748b}
+.b-pengawas{background:#1d4ed8;color:#fff}
+/* Senarai murid induk dalam Portal SMKJD: pengurusan nama & kelas di sini baca sahaja */
+body.induk-portal [data-induk] :is(#cPromo,#cAdd,#cNew,[data-ren],[data-del],[data-ed],[data-ar],[data-rs],#mTpl,#mImp,#mAdd,#mBulkBar,#maBar,#maRs){display:none!important}
+.notaInduk{border:1px solid #bfdbfe;background:#eff6ff;color:#1e3a8a;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 
 /* ---------- Pemilih murid ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -764,7 +768,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.29';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.33';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -1363,6 +1367,8 @@ async function printPenuh(no){
   try{ toast('Menyediakan rekod penuh…'); const r=await api('bulkProfiles',{noList:[no],penuh:true}); printDoc(profilHtml(r.profiles[no])); }
   catch(e){ toast(e.message,'err'); }
 }
+/* Lencana pengawas (senarai daripada SPP melalui Portal SMKJD) */
+function pgw(no){ const j=(S.pengawasSpp||{})[no]; return j?` <span class="badge b-pengawas" title="${esc(j)} (Sistem Pengurusan Pengawas)">Pengawas${j&&j!=='Pengawas'?' · '+esc(j):''}</span>`:''; }
 function profilHtml(P){
   const {a,b}=had(), hc=had().c, c=P.c, m=P.m, B=brk(c);
   const recs=P.recs.slice().sort((x,y)=>(x.Tarikh+x.Masa).localeCompare(y.Tarikh+y.Masa));
@@ -1943,7 +1949,7 @@ function bootCached(){
 function bootData(d,opt){
   opt=opt||{};
   S.laluan=d.laluan||null; S.skema=d.skema||null; S.versiKod=d.versiKod||''; S.user=d.user; S.set=d.settings||{}; applyAppBg(S.set.AppBgId, S.set.AppOverlay||60); S.logo=d.logo; S.kelas=d.kelas; S.murid=d.murid; S.muridArkib=d.muridArkib||[];
-  S.kes=d.kesalahan; S.users=d.users||[]; S.jawatan=d.jawatan||[]; S.tindakanBuka=d.tindakanBuka||0; S.tertunggak=d.tertunggak||0; S.moeisBelum=d.moeisBelum||0; S.tahunArkib=d.tahunArkib||[]; S.akhirTahun=d.akhirTahun||null; S.menunggu=d.menunggu||0; S.kesKerap=d.kesKerap||[];
+  S.pengawasSpp=d.pengawasSpp||{}; S.indukPortal=d.indukPortal||null; document.body.classList.toggle('induk-portal',!!S.indukPortal); S.kes=d.kesalahan; S.users=d.users||[]; S.jawatan=d.jawatan||[]; S.tindakanBuka=d.tindakanBuka||0; S.tertunggak=d.tertunggak||0; S.moeisBelum=d.moeisBelum||0; S.tahunArkib=d.tahunArkib||[]; S.akhirTahun=d.akhirTahun||null; S.menunggu=d.menunggu||0; S.kesKerap=d.kesKerap||[];
   document.body.classList.toggle('latihan',!!S.latihan); $('#latBar').classList.toggle('hidden',!S.latihan); renderOffBar(); renderSysBar(); lastAct=Date.now();
   applyBrand(S.set.NamaSekolah,S.set.NamaSistem,S.logo);
   $('#hdUser').textContent=S.user.Nama; $('#hdRole').textContent=jawatanUser(); $('#hdRole').title=roleName(S.user);
@@ -2057,7 +2063,7 @@ function renderDashboard(d){
   </div></div>`:''}
   <div class="grid g2">
     ${d.topMurid?`<div class="card"><h3>10 Murid Paling Kerap</h3><div class="tw"><table class="tbl"><thead><tr><th>Murid</th><th>Kelas</th><th class="right">Bil</th><th>Tahap</th></tr></thead><tbody>
-      ${d.topMurid.length?d.topMurid.map(m=>`<tr style="cursor:pointer" data-no="${esc(m.NoDaftar)}"><td>${esc(m.NamaPenuh)}<div class="muted">${esc(m.NoDaftar)}</div></td><td>${esc(m.Kelas)}</td><td class="right"><b>${m.bil}</b></td><td>${badge(m.tahap)}${m.kitaran>1?` <span class="badge b-kit">${ik('repeat',1)}K${m.kitaran}</span>`:''}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">Tiada rekod.</td></tr>'}
+      ${d.topMurid.length?d.topMurid.map(m=>`<tr style="cursor:pointer" data-no="${esc(m.NoDaftar)}"><td>${esc(m.NamaPenuh)}${pgw(m.NoDaftar)}<div class="muted">${esc(m.NoDaftar)}</div></td><td>${esc(m.Kelas)}</td><td class="right"><b>${m.bil}</b></td><td>${badge(m.tahap)}${m.kitaran>1?` <span class="badge b-kit">${ik('repeat',1)}K${m.kitaran}</span>`:''}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">Tiada rekod.</td></tr>'}
     </tbody></table></div></div>`:''}
     ${d.saya&&ownOnly()?'':`<div class="card"><h3>Kesalahan Paling Kerap</h3>${bars(d.ikutKesalahan.slice(0,10))}</div>
     <div class="card"><h3>Rekod Mengikut Kelas</h3>${bars(d.ikutKelas)}</div>`}
@@ -2216,7 +2222,7 @@ function renderPickList(){
   let list=S.murid.filter(m=>(!k||m.Kelas===k) && (!q || (m.NamaPenuh+' '+m.NoDaftar).toLowerCase().includes(q)));
   list.sort((x,y)=>kelasSort(x.Kelas,y.Kelas)||x.NamaPenuh.localeCompare(y.NamaPenuh));
   const more=list.length>80; list=list.slice(0,80);
-  el.innerHTML = list.length ? list.map(m=>`<div data-no="${esc(m.NoDaftar)}" class="${S.pick.some(p=>p.NoDaftar===m.NoDaftar)?'sel':''}">${esc(m.NamaPenuh)} <span class="muted">· ${esc(m.Kelas)} · ${esc(m.NoDaftar)}</span></div>`).join('')+(more?'<div class="em">…hasil dipendekkan, perincikan carian.</div>':'') : '<div class="em">Tiada murid dijumpai.</div>';
+  el.innerHTML = list.length ? list.map(m=>`<div data-no="${esc(m.NoDaftar)}" class="${S.pick.some(p=>p.NoDaftar===m.NoDaftar)?'sel':''}">${esc(m.NamaPenuh)}${pgw(m.NoDaftar)} <span class="muted">· ${esc(m.Kelas)} · ${esc(m.NoDaftar)}</span></div>`).join('')+(more?'<div class="em">…hasil dipendekkan, perincikan carian.</div>':'') : '<div class="em">Tiada murid dijumpai.</div>';
   el.querySelectorAll('div[data-no]').forEach(d=>d.onclick=()=>togglePick(d.dataset.no));
 }
 function togglePick(no){
@@ -2464,7 +2470,7 @@ function recTable(list, canEdit, pick){
   if(!list.length) return '<div class="muted">Tiada rekod.</div>';
   return `<table class="tbl"><thead><tr>${pick?'<th class="noprint"><input type="checkbox" id="rAll" title="Pilih semua"></th>':''}<th>Tarikh</th><th>Murid</th><th>Kelas</th><th>Kesalahan</th><th>Ke-</th><th>Tahap</th><th>Direkod oleh</th><th class="noprint"></th></tr></thead><tbody>
   ${list.map(r=>`<tr>${pick?`<td class="noprint"><input type="checkbox" class="rC" value="${esc(r.ID)}"></td>`:''}<td class="nowrap">${fmtD(r.Tarikh)}<div class="muted">${esc(r.Masa)}</div>${r.Arkib==='YA'?'<span class="badge b-arkib">Arkib</span>':''}</td>
-    <td>${esc(r.NamaPenuh)}<div class="muted">${esc(r.NoDaftar)}</div>${r.Arkib==='YA'?'':terdTag(r)}</td><td>${esc(r.Kelas)}</td>
+    <td>${esc(r.NamaPenuh)}${pgw(r.NoDaftar)}<div class="muted">${esc(r.NoDaftar)}</div>${r.Arkib==='YA'?'':terdTag(r)}</td><td>${esc(r.Kelas)}</td>
     <td>${esc(r.Kesalahan)}${r.Butiran?`<div class="muted">${esc(r.Butiran)}</div>`:''}${r.Sumber?`<div class="muted">${ik('pin',1)}${esc(r.Sumber)}</div>`:''}${r.Lokasi?`<div class="muted">${ik('building',1)}${esc(r.Lokasi)}</div>`:''}${r.Catatan?`<div class="muted"><i>${esc(r.Catatan)}</i></div>`:''}</td>
     <td class="nowrap">${r.Status&&r.Status!=='SAH'?'—':esc(r.Bilangan)+(r.Bilangan?kitTag(r.Bilangan):'')}</td><td>${r.Status&&r.Status!=='SAH'?stBadge(r.Status):badge(r.Tahap)}</td>
     <td>${esc(r.DirekodOleh)}<div class="muted">${r.Peranan==='PENGAWAS'?'Pengawas':'Guru'}</div></td>
@@ -2565,7 +2571,7 @@ async function loadProfilTable(){
     $('#pInfo').innerHTML=`<b>${L.length}</b> murid${kelas?' dalam '+esc(kelas):''}${tahap&&tahap!=='TIADA'?' · tahap '+esc(tahap):''}${V.kesalahan?' · ada kesalahan <b>'+esc(V.kesalahan)+'</b>':''}${!kelas&&!tahap&&!q?' yang mempunyai rekod kesalahan':''}`;
     if(!L.length){ el.innerHTML='<div class="muted">Tiada murid sepadan.</div>'; $('#pBulk').disabled=true; return; }
     const rowH=(m,i)=>{ const c=m.count; return `<tr><td><input type="checkbox" class="pC" value="${esc(m.NoDaftar)}"></td><td>${i+1}</td>
-        <td><a href="#" data-v="${esc(m.NoDaftar)}">${esc(m.NamaPenuh)}</a>${m.Arkib?' <span class="badge b-arkib">Arkib</span>':''}<div class="muted">${esc(m.NoDaftar)}</div></td><td class="nowrap">${esc(m.Kelas)}</td>
+        <td><a href="#" data-v="${esc(m.NoDaftar)}">${esc(m.NamaPenuh)}</a>${m.Arkib?' <span class="badge b-arkib">Arkib</span>':pgw(m.NoDaftar)}<div class="muted">${esc(m.NoDaftar)}</div></td><td class="nowrap">${esc(m.Kelas)}</td>
         <td class="right"><b>${c}</b>${m.terdahulu?`<div class="muted" title="Termasuk/ada rekod terdahulu dalam arkib">${ik('book',1)}${m.terdahulu}</div>`:''}</td><td class="right">${brk(c).r}/${a}</td><td class="right">${brk(c).s}/${b}</td><td class="right">${brk(c).br}</td>
         <td>${c?badge(m.tahap):'<span class="muted">—</span>'}${kitTag(c)}</td><td class="right">${m.moeisBelum?`<span class="badge b-BELUM">${m.moeisBelum}</span>`:'<span class="muted">—</span>'}</td>
         <td>${m.akhirTarikh?`${fmtD(m.akhirTarikh)}<div class="muted">${esc(m.akhirKes)}</div>`:'<span class="muted">—</span>'}</td>
@@ -2600,7 +2606,7 @@ function vProfilCari(){
     if(!k && q.length<2){ $('#pList').innerHTML='<div class="em">Pilih kelas atau taip sekurang-kurangnya 2 huruf.</div>'; return; }
     const l=S.murid.filter(m=>(!k||m.Kelas===k)&&(!q||(m.NamaPenuh+' '+m.NoDaftar).toLowerCase().includes(q)))
       .sort((x,y)=>x.NamaPenuh.localeCompare(y.NamaPenuh)).slice(0,80);
-    $('#pList').innerHTML = l.length?l.map(m=>`<div data-no="${esc(m.NoDaftar)}">${esc(m.NamaPenuh)} <span class="muted">· ${esc(m.Kelas)} · ${esc(m.NoDaftar)}</span></div>`).join(''):'<div class="em">Tiada murid dijumpai.</div>';
+    $('#pList').innerHTML = l.length?l.map(m=>`<div data-no="${esc(m.NoDaftar)}">${esc(m.NamaPenuh)}${pgw(m.NoDaftar)} <span class="muted">· ${esc(m.Kelas)} · ${esc(m.NoDaftar)}</span></div>`).join(''):'<div class="em">Tiada murid dijumpai.</div>';
     $('#pList').querySelectorAll('div[data-no]').forEach(d=>d.onclick=()=>showProfil(d.dataset.no));
   };
   $('#pKelas').onchange=draw; $('#pCari').oninput=draw; draw();
@@ -2626,7 +2632,7 @@ async function showProfil(no){
     const c=st[no].count;
     out.innerHTML = `
     <div class="card">
-      <div class="sp" style="align-items:flex-start"><div><h3 style="margin:0">${esc(m.NamaPenuh)} ${arkib?'<span class="badge b-arkib">Arkib</span>':''}</h3><div class="muted">No. Pendaftaran: ${esc(m.NoDaftar)} · Kelas: ${esc(m.Kelas)}</div></div>
+      <div class="sp" style="align-items:flex-start"><div><h3 style="margin:0">${esc(m.NamaPenuh)} ${arkib?'<span class="badge b-arkib">Arkib</span>':pgw(m.NoDaftar)}</h3><div class="muted">No. Pendaftaran: ${esc(m.NoDaftar)} · Kelas: ${esc(m.Kelas)}</div></div>
       <div class="toolbar noprint" style="margin:0"><button class="btn sec sm" id="pPrt">${ik('printer',1)}Cetak Profil</button>${isGuru()?('<button class="btn sec sm" id="pFull" title="Semua tahun termasuk arkib dan tindakan susulan">'+ik('book',1)+'Rekod Penuh</button>'):''}</div></div>
       <div style="margin-top:14px" class="sp"><span>Jumlah kesalahan (${kitaranOn()?'sejak mula':S.set.SkopKiraan==='SEMUA'?'keseluruhan':'tahun '+today().slice(0,4)}): <b>${c}</b></span><span>Tahap semasa: ${badge(tahapOf(c))}${kitTag(c)}</span></div>
       ${lvlBar(c)}
@@ -3508,7 +3514,7 @@ function tKesalahan(){
 function tKelas(){
   const cnt={}; S.murid.forEach(m=>cnt[m.Kelas]=(cnt[m.Kelas]||0)+1);
   $('#tBody').innerHTML = `
-  <div class="card"><h3>Senarai Kelas</h3>
+  <div class="card" data-induk><h3>Senarai Kelas</h3>${S.indukPortal?`<div class="notaInduk">Senarai murid dan kelas diurus dalam <b>Portal SMKJD &gt; Senarai Murid</b>. Perubahan di sana dikemas kini ke sistem ini secara automatik${S.indukPortal.masa?' (terakhir '+esc(S.indukPortal.masa)+')':''}.</div>`:''}
     <div class="toolbar"><button class="btn amb" id="cPromo">${ik('up',1)}Naik Kelas Hujung Tahun</button></div>
     <div class="row" style="max-width:520px"><div><input id="cNew" placeholder="Nama kelas baharu, cth. 1 Amanah"></div><button class="btn" id="cAdd">+ Tambah</button></div>
     <div class="muted" style="margin:8px 0 12px">Menukar nama kelas akan turut mengemas kini kelas semua murid dalam kelas tersebut. Rekod kesalahan lama kekal dengan nama kelas asal.</div>
@@ -3576,7 +3582,7 @@ function promoteForm(){
 function tMurid(){
   S.muridView=S.muridView||'aktif';
   $('#tBody').innerHTML = `
-  <div class="card">
+  <div class="card" data-induk>${S.indukPortal?`<div class="notaInduk">Senarai murid dan kelas diurus dalam <b>Portal SMKJD &gt; Senarai Murid</b>. Perubahan di sana dikemas kini ke sistem ini secara automatik${S.indukPortal.masa?' (terakhir '+esc(S.indukPortal.masa)+')':''}.</div>`:''}
     <div class="tabs" style="margin-bottom:10px"><button data-mv="aktif" class="${S.muridView==='aktif'?'on':''}">Murid Aktif (${S.murid.length})</button><button data-mv="arkib" class="${S.muridView==='arkib'?'on':''}">Murid Arkib (${S.muridArkib.length})</button></div>
     <div id="mWrap"></div>
   </div>`;
