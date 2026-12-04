@@ -638,10 +638,45 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 @keyframes updIn{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
 
 @keyframes spin{to{transform:rotate(360deg)}}
+/* Skrin pembukaan: logo sekolah zoom masuk, "bernafas" semasa menunggu pelayan, zoom keluar apabila siap */
+#splash{position:fixed;inset:0;z-index:9990;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(120% 90% at 50% 38%,#24467f 0%,#16305f 48%,#0c1f45 100%);color:#fff;transition:opacity .45s ease .05s,visibility 0s linear .5s}
+#splash .sIsi{display:flex;flex-direction:column;align-items:center;text-align:center}
+#splashLogo{width:132px;height:132px;object-fit:contain;filter:drop-shadow(0 14px 30px rgba(0,0,0,.45));animation:logoMasuk .75s cubic-bezier(.2,.85,.25,1) both,logoNafas 2.6s ease-in-out .75s infinite}
+#splash .sNama{margin:22px 0 2px;font-size:calc(20px*var(--skala,1));font-weight:700;letter-spacing:.01em;animation:teksMasuk .6s ease .25s both}
+#splash .sPortal{margin:0;font-size:calc(14px*var(--skala,1));color:rgba(255,255,255,.75);animation:teksMasuk .6s ease .35s both}
+#splash .sBar{position:relative;width:132px;height:3px;margin-top:26px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden;animation:teksMasuk .6s ease .45s both}
+#splash .sBar i{position:absolute;top:0;bottom:0;width:40%;border-radius:3px;background:#c99a2e;animation:barGerak 1.3s ease-in-out infinite}
+#splash .sSt{min-height:20px;margin:14px 0 0;font-size:13px;color:rgba(255,255,255,.7);max-width:320px;transition:opacity .3s}
+#splash.keluar{opacity:0;visibility:hidden;pointer-events:none}
+#splash.keluar #splashLogo{animation:logoKeluar .5s cubic-bezier(.5,0,.75,.4) forwards}
+@keyframes logoMasuk{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+@keyframes logoNafas{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes logoKeluar{from{transform:scale(1);opacity:1}to{transform:scale(1.4);opacity:0}}
+@keyframes teksMasuk{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes barGerak{0%{left:-40%}100%{left:100%}}
+@media (prefers-reduced-motion:reduce){#splashLogo,#splash .sNama,#splash .sPortal,#splash .sBar,#splash .sBar i,#splash.keluar #splashLogo{animation:none}#splash .sBar i{left:30%}}
 </style>
 </head>
 <body>
 
+<div id="splash" role="status" aria-label="Memuatkan sistem"><div class="sIsi">
+  <img id="splashLogo" src="logo.png" alt="">
+  <p class="sNama" id="splashSek">Sistem Perekodan Kesalahan</p><p class="sPortal" id="splashSis">Ringan Murid</p>
+  <div class="sBar"><i></i></div><p class="sSt" id="splashSt"></p>
+</div></div>
+<script>/* Skrin pembukaan: logo & nama sekolah dari peranti dipasang sebelum skrin pertama dilukis */
+(function () {
+  var sp = document.getElementById('splash');
+  // Dibuka oleh portal dalam bingkai: portal sudah memaparkan skrin pemuatannya sendiri
+  if (window.parent && window.parent !== window && /[#&]sso=/.test(location.hash || '')) { sp.parentNode.removeChild(sp); return; }
+  try {
+    var l = localStorage.getItem('dm_logo'); if (l && /^data:image\//.test(l)) document.getElementById('splashLogo').src = l;
+    var j = JSON.parse(localStorage.getItem('dm_jenama') || 'null');
+    if (j) { if (j.s) document.getElementById('splashSek').textContent = j.s; if (j.y) document.getElementById('splashSis').textContent = j.y; }
+  } catch (e) {}
+  document.getElementById('splashLogo').onerror = function () { this.onerror = null; this.dataset.gagal = '1'; this.style.visibility = 'hidden'; };
+})();
+</script>
 <div id="loader"></div>
 
 <!-- ========== LOG MASUK ========== -->
@@ -729,7 +764,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.27';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.28';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -853,6 +888,8 @@ a11y(document.body);
 
 const esc = v => String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SVG_LOGO = 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 4 8 12v18c0 15 10 26 24 30 14-4 24-15 24-30V12z" fill="#1d3f94"/><path d="M22 32l7 7 13-14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+// Skrin pembukaan: jika logo tersimpan / logo.png tiada, guna logo lalai
+(()=>{ const i=document.getElementById('splashLogo'); if(!i) return; const ganti=()=>{ i.onerror=null; i.style.visibility=''; i.src=SVG_LOGO; }; if(i.dataset.gagal) ganti(); else i.onerror=ganti; })();
 const DEF_LOGO = IN_GAS ? SVG_LOGO : 'logo.png';
 const BULAN = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
 const BULAN_PENUH = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
@@ -1190,6 +1227,7 @@ function applyBrand(school, sys, logo){
   $('#hdSchool').textContent = school || '';
   $('#lgSys').textContent = $('#hdSys').textContent = sys || 'Sistem Perekodan Kesalahan Ringan Murid';
   document.title = (sys||'Sistem Perekodan Kesalahan Ringan Murid') + (school?' | '+school:'');
+  if(school||sys){ try{ LS.set('dm_jenama',JSON.stringify({s:school||'',y:sys||''})); }catch(e){} }   // untuk skrin pembukaan seterusnya
 }
 
 /* =====================================================================
@@ -1779,11 +1817,27 @@ async function init(){
       if(e.offline && LS.get('dm_boot')){ try{ S.offline=true; bootData(JSON.parse(LS.get('dm_boot')),{}); renderOffBar(); toast('Luar talian: memaparkan data terakhir yang disimpan.','err'); return; }catch(x){} }
       if(e.code==='PWCHANGE'){ api('info',{logoId:idLogoSimpanan()}).then(i=>{ applyBrand(i.NamaSekolah,i.NamaSistem,takeLogo(i)); LS.set('dm_bg_ov',i.loginOverlay); applyLoginBg(i.loginBgId,i.loginOverlay); }).catch(()=>{}); return; } }
   }
-  showLogin();
-  try{ const i=await api('info',{logoId:idLogoSimpanan()}); applyBrand(i.NamaSekolah,i.NamaSistem,takeLogo(i)); LS.set('dm_bg_ov',i.loginOverlay); applyLoginBg(i.loginBgId,i.loginOverlay); setupGoogle(i.googleClientId); }
-  catch(e){ $('#lgErr').textContent=e.message; applyBrand('','',''); }
+  // Skrin pembukaan kekal sehingga jenama & latar sedia (maks 8 saat), supaya skrin log masuk tidak berkelip
+  const pakai=i=>{ applyBrand(i.NamaSekolah,i.NamaSistem,takeLogo(i)); LS.set('dm_bg_ov',i.loginOverlay); applyLoginBg(i.loginBgId,i.loginOverlay); setupGoogle(i.googleClientId); };
+  const pInfo=api('info',{logoId:idLogoSimpanan()});
+  try{ const i=await Promise.race([pInfo,new Promise((_,ko)=>setTimeout(()=>ko({lambat:true}),8000))]); pakai(i); showLogin(); }
+  catch(e){
+    showLogin();
+    if(e&&e.lambat) pInfo.then(pakai).catch(x=>{ $('#lgErr').textContent=x.message; applyBrand('','',''); });
+    else { $('#lgErr').textContent=e.message; applyBrand('','',''); }
+  }
 }
-function showOnly(id){ ['#login','#pwc','#app'].forEach(s=>$(s).classList.toggle('hidden',s!==id)); document.body.classList.toggle('appbg',id==='#app'&&!!LS.get('dm_abg')&&!!(S.set&&S.set.AppBgId)); }
+/* ---------- Skrin pembukaan ---------- */
+const SPLASH_MULA=Date.now(); let splashTutup=false;
+const splashPemasa=[
+  setTimeout(()=>{ const e=$('#splashSt'); if(e&&!splashTutup) e.textContent='Menyambung ke pelayan sekolah…'; },3500),
+  setTimeout(()=>{ const e=$('#splashSt'); if(e&&!splashTutup) e.textContent='Pelayan sedang dimulakan. Pembukaan pertama hari ini biasanya mengambil beberapa saat.'; },9000)];
+function tutupSplash(){
+  if(splashTutup) return; splashTutup=true; splashPemasa.forEach(clearTimeout);
+  const tunda=Math.max(0,700-(Date.now()-SPLASH_MULA));
+  setTimeout(()=>{ const el=$('#splash'); if(!el) return; el.classList.add('keluar'); setTimeout(()=>el.remove(),600); },tunda);
+}
+function showOnly(id){ tutupSplash(); ['#login','#pwc','#app'].forEach(s=>$(s).classList.toggle('hidden',s!==id)); document.body.classList.toggle('appbg',id==='#app'&&!!LS.get('dm_abg')&&!!(S.set&&S.set.AppBgId)); }
 function showLogin(){ showOnly('#login'); }
 function showPwChange(){ showOnly('#pwc'); $('#pwErr').textContent=''; setTimeout(()=>$('#pwOld').focus(),50); }
 function endSession(){ acClear(); S.token=''; S.user=null; LS.del('dm_token'); LS.del('dm_boot'); closeModal(); showLogin(); if(!$('#gBtn').childElementCount) api('info').then(i=>setupGoogle(i.googleClientId)).catch(()=>{}); }
