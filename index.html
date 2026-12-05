@@ -768,7 +768,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.33';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.34';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -904,6 +904,16 @@ const today = () => localISO().slice(0,10);
 const nowHM = () => localISO().slice(11,16);
 const fmtD = s => s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4)+(s.length>10?s.slice(10,16):'') : (s||'');
 const isAdmin = () => S.user && S.user.Pentadbir;
+/* Senarai murid induk (Portal SMKJD): nota, dan butang kecemasan untuk pentadbir (17.34) */
+function notaInduk(){
+  if(!S.indukPortal) return '';
+  return `<div class="notaInduk">Senarai murid dan kelas diurus dalam <b>Portal SMKJD &gt; Senarai Murid</b>. Perubahan di sana dikemas kini ke sistem ini secara automatik${S.indukPortal.masa?' (terakhir '+esc(S.indukPortal.masa)+')':''}.${isAdmin()?` <button class="btn sm sec" data-bukainduk style="margin-left:6px">Buka kunci (kecemasan)</button>`:''}</div>`;
+}
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest&&ev.target.closest('[data-bukainduk]'); if(!b) return;
+  if(!await ask('Buka kunci senarai murid dalam sistem ini?<br><br>Gunakan hanya jika Portal SMKJD tidak dapat digunakan. Anda boleh menambah dan menyunting murid dan kelas di sini buat sementara.<br><br><b>Apabila portal menghantar senarai seterusnya, senarai di sini akan ditimpa dan dikunci semula.</b> Selepas portal pulih, buat perubahan yang sama dalam Portal SMKJD &gt; Senarai Murid.','Buka kunci')) return;
+  try{ await api('bukaKunciInduk'); S.indukPortal=null; document.body.classList.remove('induk-portal'); toast('Pengurusan senarai murid dibuka semula buat sementara.','ok'); go(S.view); }catch(e){ toast(e.message,'err'); }
+});
 const isGuru = () => S.user && S.user.Peranan==='GURU';
 /** Kebenaran guru mengikut jawatan (pengguna lama tanpa senarai kebenaran = akses penuh) */
 const can = p => isGuru() && (!S.user.perms || S.user.perms.includes(p));
@@ -3514,7 +3524,7 @@ function tKesalahan(){
 function tKelas(){
   const cnt={}; S.murid.forEach(m=>cnt[m.Kelas]=(cnt[m.Kelas]||0)+1);
   $('#tBody').innerHTML = `
-  <div class="card" data-induk><h3>Senarai Kelas</h3>${S.indukPortal?`<div class="notaInduk">Senarai murid dan kelas diurus dalam <b>Portal SMKJD &gt; Senarai Murid</b>. Perubahan di sana dikemas kini ke sistem ini secara automatik${S.indukPortal.masa?' (terakhir '+esc(S.indukPortal.masa)+')':''}.</div>`:''}
+  <div class="card" data-induk><h3>Senarai Kelas</h3>${notaInduk()}
     <div class="toolbar"><button class="btn amb" id="cPromo">${ik('up',1)}Naik Kelas Hujung Tahun</button></div>
     <div class="row" style="max-width:520px"><div><input id="cNew" placeholder="Nama kelas baharu, cth. 1 Amanah"></div><button class="btn" id="cAdd">+ Tambah</button></div>
     <div class="muted" style="margin:8px 0 12px">Menukar nama kelas akan turut mengemas kini kelas semua murid dalam kelas tersebut. Rekod kesalahan lama kekal dengan nama kelas asal.</div>
@@ -3582,7 +3592,7 @@ function promoteForm(){
 function tMurid(){
   S.muridView=S.muridView||'aktif';
   $('#tBody').innerHTML = `
-  <div class="card" data-induk>${S.indukPortal?`<div class="notaInduk">Senarai murid dan kelas diurus dalam <b>Portal SMKJD &gt; Senarai Murid</b>. Perubahan di sana dikemas kini ke sistem ini secara automatik${S.indukPortal.masa?' (terakhir '+esc(S.indukPortal.masa)+')':''}.</div>`:''}
+  <div class="card" data-induk>${notaInduk()}
     <div class="tabs" style="margin-bottom:10px"><button data-mv="aktif" class="${S.muridView==='aktif'?'on':''}">Murid Aktif (${S.murid.length})</button><button data-mv="arkib" class="${S.muridView==='arkib'?'on':''}">Murid Arkib (${S.muridArkib.length})</button></div>
     <div id="mWrap"></div>
   </div>`;
