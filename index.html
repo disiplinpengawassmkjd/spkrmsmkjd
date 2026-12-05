@@ -768,7 +768,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.34';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.35';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -3251,6 +3251,22 @@ async function exportReport(){
 /* =====================================================================
    AKAUN SAYA
    ===================================================================== */
+/* Telegram (17.35): pautkan akaun guru kepada bot untuk merekod kesalahan */
+async function kadTelegram(){
+  const el=$('#aTg'); if(!el) return;
+  let t; try{ t=await api('statusTelegram'); }catch(e){ el.innerHTML=`<h3>${ik('send',1)}Telegram</h3><div class="muted">${esc(e.message)}</div>`; return; }
+  if(!$('#aTg')) return;
+  if(!t.bersambung){ el.innerHTML=`<h3>${ik('send',1)}Telegram</h3><div class="muted">Merekod kesalahan melalui Telegram belum diaktifkan oleh pentadbir sistem.</div>`; return; }
+  el.innerHTML=`<h3>${ik('send',1)}Telegram</h3>
+    <div class="muted" style="margin-bottom:10px">Rekod kesalahan melalui bot <b>@${esc(t.bot)}</b>: taip nama murid, pilih kesalahan, tekan Simpan. Rekod disimpan atas nama anda.</div>
+    <div>${t.dipaut?`<span class="badge b-on">Dipautkan</span>`:`<span class="badge b-off">Belum dipautkan</span>`}</div>
+    <div id="aTgKod"></div>
+    <div class="akBawah"><button class="btn ${t.dipaut?'sec ':''}sm" id="aTgPaut">${t.dipaut?'Pautkan semula':'Pautkan Telegram'}</button>${t.dipaut?` <button class="btn sec sm" id="aTgPutus">Putuskan</button>`:''}</div>`;
+  $('#aTgPaut').onclick=async()=>{ try{ const k=await api('kodTelegram');
+    $('#aTgKod').innerHTML=`<div class="info" style="margin-top:10px">Tekan <a href="${esc(k.pautan)}" target="_blank" rel="noopener"><b>Buka @${esc(k.bot)}</b></a> dan tekan <b>Start</b>.<br>Atau hantar <code>/start ${esc(k.kod)}</code> kepada @${esc(k.bot)}. Kod sah selama 10 minit.</div>`;
+    try{ window.open(k.pautan,'_blank','noopener'); }catch(e){} }catch(e){ toast(e.message,'err'); } };
+  if($('#aTgPutus')) $('#aTgPutus').onclick=async()=>{ if(!await ask('Putuskan pautan Telegram? Anda tidak lagi boleh merekod melalui bot sehingga dipautkan semula.','Putuskan')) return; try{ await api('putusTelegram'); toast('Pautan Telegram diputuskan.','ok'); kadTelegram(); }catch(e){ toast(e.message,'err'); } };
+}
 function vAkaun(){
   const u=S.user, terhad=isGuru()&&u.perms&&!u.Pentadbir&&u.perms.length<PERMS.length;
   const baris=[['Nama',u.Nama],['ID log masuk',u.Login],['Peranan',roleName(u)]]
@@ -3272,6 +3288,7 @@ function vAkaun(){
       <div class="akBawah">${S.latihan&&isAdmin()?('<button class="btn sm sec" id="aSeed">'+ik('refresh',1)+'Jana semula data latihan</button>'):''}
         <button class="btn sm ${S.latihan?'sec':'amb'}" id="aLat">${S.latihan?(ik('undo',1)+'Keluar mod latihan'):(ik('flask',1)+'Masuk mod latihan')}</button></div>
     </div>
+    ${isGuru()&&!S.latihan?`<div class="card" id="aTg"><h3>${ik('send',1)}Telegram</h3><div class="muted">Memuatkan…</div></div>`:''}
     <div class="card"><h3>${ik('lock',1)}Tukar Kata Laluan</h3>
       <label for="aOld">Kata laluan semasa</label><input type="password" id="aOld" autocomplete="current-password">
       <label for="aNew">Kata laluan baharu (min. 8 aksara)</label><input type="password" id="aNew" autocomplete="new-password">
@@ -3284,6 +3301,7 @@ function vAkaun(){
     try{ await api('changePassword',{lama:$('#aOld').value,baru:$('#aNew').value}); toast('Kata laluan berjaya ditukar.','ok'); vAkaun(); }
     catch(e){ toast(e.message,'err'); }
   };
+  if($('#aTg')) kadTelegram();
   $('#aTema').value=LS.get('dm_tema')||'cerah'; $('#aTema').onchange=()=>setTheme($('#aTema').value);
   $('#aFon').value=LS.get('dm_fon')||'1'; $('#aFon').onchange=()=>{ const z=$('#aFon').value; LS.set('dm_fon',z); document.documentElement.style.zoom=z==='1'?'':z; toast('Saiz tulisan ditukar.','ok'); };
   $('#aLat').onclick=()=>setLatihan(!S.latihan);
@@ -4081,6 +4099,12 @@ async function tNotif(){
       <li>Di Telegram, cari <b>@BotFather</b> → <b>/newbot</b> → salin token.</li><li>Tambah bot ke kumpulan guru disiplin dan hantar satu mesej dalam kumpulan.</li>
       <li>Buka <i>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</i> → salin nilai <b>chat.id</b> (biasanya bermula -100).</li></ol></details>
   </div></div>
+  <div class="card"><h3>${ik('send',1)}Merekod melalui Telegram</h3>
+    <div class="muted">Guru boleh merekod kesalahan melalui chat peribadi dengan bot yang sama (token di atas). Setiap guru memautkan Telegram sendiri dalam menu <b>Akaun</b>. Hanya guru dengan kebenaran merekod boleh menggunakannya; peraturan pengesahan sama seperti rekod daripada laman.</div>
+    <p style="margin:10px 0">${n.tgRekod&&n.tgRekod.bersambung?`<span class="badge b-on">Bersambung</span> @${esc(n.tgRekod.bot)} · ${n.tgRekod.bilGuru} guru dipautkan`:`<span class="badge b-off">Tidak aktif</span>`}</p>
+    <div class="toolbar"><button class="btn ${n.tgRekod&&n.tgRekod.bersambung?'sec':''}" id="nTgSambung">${n.tgRekod&&n.tgRekod.bersambung?'Sambung semula':'Sambungkan bot'}</button>${n.tgRekod&&n.tgRekod.bersambung?'<button class="btn sec" id="nTgPutus">Matikan</button>':''}</div>
+    <div class="muted">Selepas disambungkan, cara "getUpdates" untuk mencari chat ID tidak lagi berfungsi. Dapatkan chat ID kumpulan sebelum menyambung, atau matikan sementara.</div>
+  </div>
   <div class="card"><h3>Bila notifikasi dihantar</h3>
     ${yn('nTah',n.NotifTahap,'Murid mencapai tahap Sederhana / Berat (tindakan susulan diperlukan)')}
     ${yn('nMoe',n.NotifMoeis,'Murid perlu dimasukkan ke sistem MOEIS')}
@@ -4099,6 +4123,8 @@ async function tNotif(){
   $('#nSave').onclick=async()=>{ try{ await api('saveNotif',Object.assign(val(),{eskalasi:$('#nEs').checked}));
     const r=await simpanTetapan({TindakanHadHari:$('#nHH').value,HadSahkanHari:$('#nHS').value,EskalasiJawatan:JSON.stringify([...$('#nJw').querySelectorAll('input:checked')].map(c=>c.value))}); S.set=r.settings;
     toast('Tetapan notifikasi disimpan.','ok'); }catch(e){ toast(e.message,'err'); } };
+  $('#nTgSambung').onclick=async()=>{ try{ await api('saveNotif',val()); const r=await api('sambungBotTelegram',{url:API_URL||''}); toast('Bot @'+r.bot+' disambungkan. Guru boleh memautkan Telegram dalam menu Akaun.','ok'); tNotif(); }catch(e){ toast(e.message,'err'); } };
+  if($('#nTgPutus')) $('#nTgPutus').onclick=async()=>{ if(!await ask('Matikan merekod melalui Telegram? Notifikasi Telegram masih dihantar.','Matikan')) return; try{ await api('putusBotTelegram'); toast('Merekod melalui Telegram dimatikan.','ok'); tNotif(); }catch(e){ toast(e.message,'err'); } };
   $('#nTest').onclick=async()=>{ try{ await api('saveNotif',val()); const r=await api('testNotif'); toast(`Ujian dihantar${r.emel?' · emel: '+r.emel+' penerima':''}${r.telegram?' · Telegram ':''}${r.ralat.length?' · ralat: '+r.ralat.join('; '):''}`,r.ralat.length?'err':'ok'); }catch(e){ toast(e.message,'err'); } };
 }
 
