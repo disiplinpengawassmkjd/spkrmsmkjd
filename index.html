@@ -697,6 +697,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
       <button class="btn" style="width:100%;justify-content:center;margin-top:16px" id="lgBtn">Log Masuk</button>
       <div class="err" id="lgErr"></div>
     </form>
+    <div class="muted" style="font-size:12px;margin-top:12px;line-height:1.45">Data murid dalam sistem ini untuk urusan disiplin sekolah sahaja. Setiap akses kepada data murid direkodkan.</div>
     <div id="gWrap" class="hidden"><div class="or"><span>atau</span></div><div id="gBtn" style="display:flex;justify-content:center"></div></div>
   </div>
 </div>
@@ -768,7 +769,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.35';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.37';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -969,7 +970,7 @@ function perantiDesc(){
 function auditLog(jenis,tajuk,bil,format){ if(!S.user||S.latihan) return; api('logCetak',{jenis,tajuk,bil,format},{senyap:true}).catch(()=>{}); }
 function patchXLSX(){
   if(!window.XLSX||XLSX.__audit) return; const w=XLSX.writeFile;
-  XLSX.writeFile=function(wb,fn){ try{ if(!/^Templat_/i.test(fn)){ let n=0; (wb.SheetNames||[]).forEach(sn=>{ const ref=wb.Sheets[sn]&&wb.Sheets[sn]['!ref']; if(ref){ const r=XLSX.utils.decode_range(ref); n+=Math.max(0,r.e.r-r.s.r); } }); auditLog('EKSPORT',fn,n,'xlsx'); } }catch(e){} return w.apply(this,arguments); };
+  XLSX.writeFile=function(wb,fn){ try{ if(!/^Templat_/i.test(fn)){ let n=0; (wb.SheetNames||[]).forEach(sn=>{ const ref=wb.Sheets[sn]&&wb.Sheets[sn]['!ref']; if(ref){ const r=XLSX.utils.decode_range(ref); n+=Math.max(0,r.e.r-r.s.r); } }); auditLog('EKSPORT',fn,n,'xlsx'); try{ toast('Fail ini mengandungi data peribadi murid. Jangan kongsi, dan padam daripada peranti selepas digunakan.'); }catch(e2){} } }catch(e){} return w.apply(this,arguments); };
   XLSX.__audit=1;
 }
 function needXLSX(){
@@ -2133,6 +2134,7 @@ function vRekod(){
     <div id="rSahNote" class="info warn hidden" style="margin-top:6px">${ik('hour',1)}Sumber ini <b>perlu disahkan guru</b>. Rekod akan berstatus <b>Menunggu</b> dan hanya dikira selepas disahkan.</div>
     <label for="rCat">Catatan (pilihan)</label>
     <textarea id="rCat" maxlength="500" placeholder="Contoh: semasa PdP Matematik"></textarea>${frasaHtml('rCat')}
+    <div class="muted" style="font-size:12px;margin-top:4px">Jangan tulis maklumat kesihatan, keluarga atau nombor pengenalan murid dalam catatan.</div>
     <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end">
       <button class="btn sec" id="rReset">Kosongkan</button>
       <button class="btn" id="rSave">${ik('save',1)}Simpan Rekod</button>
@@ -2683,6 +2685,7 @@ function vTindakan(){
     PN.ubah(PN.kelas('tK')),
     PN.ubah(PN.kes('tKs','Semua','','Murid yang mempunyai rekod kesalahan ini')),
     PN.ubah({k:'jenis',id:'tJ',label:'Jenis tindakan',kawalan:`<select id="tJ"><option value="">Semua</option>${(S.set.JenisTindakan||[]).map(j=>`<option>${esc(j)}</option>`).join('')}</select>`}),
+    PN.ubah({k:'kaunselor',id:'tKn',label:'Rujukan kaunselor',kawalan:`<select id="tKn"><option value="">Semua</option><option value="BUKA">Dirujuk, belum selesai</option><option value="DIRUJUK">Dirujuk</option><option value="DITEMUI">Telah ditemui</option><option value="SELESAI">Selesai</option></select>`}),
     PN.cari('tQ','Nama, no. pendaftaran, catatan…','Carian')]);
   $('#view').innerHTML = `
   <div class="card"><h3>${ik('bell',1)}Tindakan Susulan</h3>
@@ -2716,7 +2719,7 @@ async function loadTind(){
       ${r.list.map(t=>`<tr>${tp?`<td><input type="checkbox" class="tC" value="${esc(t.ID)}" aria-label="Pilih ${esc(t.NamaPenuh)}"></td>`:''}<td class="nowrap">${fmtD(t.TarikhWujud)}<div class="muted">Tempoh: ${esc(t.Tempoh==='SEMUA'?'Keseluruhan':t.Tempoh)}</div></td>
       <td><a href="#" data-no="${esc(t.NoDaftar)}">${esc(t.NamaPenuh)}</a><div class="muted">${esc(t.NoDaftar)}</div></td><td>${esc(t.Kelas)}</td>
       <td>${badge(t.Tahap)}</td><td>${sBadge(t.Status)}${t._umur>had?`<div style="margin-top:3px"><span class="badge b-BELUM" title="Melebihi had ${had} hari">${ik('clock',1)}${t._umur} hari</span></div>`:''}</td>
-      <td>${t.JenisTindakan?`<div class="qk" style="margin:0 0 4px">${t.JenisTindakan.split(';').map(j=>`<span class="badge b-on" style="font-weight:600">${esc(j.trim())}</span>`).join(' ')}</div>`:''}${t.TarikhTindakan?`<div class="muted">Tarikh tindakan: ${fmtD(t.TarikhTindakan)}</div>`:''}${esc(t.Catatan)||(t.JenisTindakan?'':'<span class="muted">—</span>')}${t.DikemaskiniOleh?`<div class="muted">${esc(t.DikemaskiniOleh)} · ${fmtD(t.DikemaskiniPada)}</div>`:''}</td>
+      <td>${t.JenisTindakan?`<div class="qk" style="margin:0 0 4px">${t.JenisTindakan.split(';').map(j=>`<span class="badge b-on" style="font-weight:600">${esc(j.trim())}</span>`).join(' ')}</div>`:''}${t.TarikhTindakan?`<div class="muted">Tarikh tindakan: ${fmtD(t.TarikhTindakan)}</div>`:''}${t.Kaunselor?`<div style="margin-top:3px"><span class="badge b-off">Kaunselor: ${esc({DIRUJUK:'dirujuk',DITEMUI:'telah ditemui',SELESAI:'selesai'}[t.Kaunselor]||t.Kaunselor)}</span></div>`:''}${esc(t.Catatan)||(t.JenisTindakan?'':'<span class="muted">—</span>')}${t.DikemaskiniOleh?`<div class="muted">${esc(t.DikemaskiniOleh)} · ${fmtD(t.DikemaskiniPada)}</div>`:''}</td>
       <td><button class="btn sm" data-id="${esc(t.ID)}">Kemas kini</button></td></tr>`).join('')}</tbody></table>`
       : '<div class="muted">Tiada tindakan bagi tapisan ini.</div>';
     $('#tTbl').querySelectorAll('[data-no]').forEach(a=>a.onclick=e=>{ e.preventDefault(); go('profil',{murid:a.dataset.no}); });
@@ -2735,9 +2738,11 @@ async function loadTind(){
           return all.map(j=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:0"><input type="checkbox" class="uJ" value="${esc(j)}" ${ada.includes(j)?'checked':''}> ${esc(j)}</label>`).join(''); })()}</div>
         <label for="uT">Tarikh tindakan diambil</label><input type="date" id="uT" value="${esc(t.TarikhTindakan||today())}" max="${today()}">
         <label for="uC">Catatan tindakan</label><textarea id="uC" maxlength="1000" placeholder="Cth: Kaunseling oleh Pn. Aminah; ibu bapa dihubungi dan bersetuju memantau.">${esc(t.Catatan)}</textarea>${frasaHtml('uC')}
+        <label for="uK">Rujukan kaunselor</label><select id="uK">${[['','Tiada rujukan'],['DIRUJUK','Dirujuk kepada kaunselor'],['DITEMUI','Telah ditemui kaunselor'],['SELESAI','Selesai']].map(([v,l])=>`<option value="${v}" ${(t.Kaunselor||'')===v?'selected':''}>${l}</option>`).join('')}</select>
+        <div class="muted" style="margin-top:4px">Status sahaja${t.KaunselorPada?` (dikemas kini ${esc(fmtD(t.KaunselorPada))})`:''}. Jangan tulis butiran sesi kaunseling dalam catatan.</div>
         <div class="muted" style="margin-top:6px">Status <b>Selesai</b> memerlukan sekurang-kurangnya satu jenis tindakan.</div>`,[
         {t:'Batal',cls:'sec'},
-        {t:'Simpan',fn:async()=>{ await api('updateTindakan',{ID:t.ID,Status:$('#uS').value,Jenis:[...document.querySelectorAll('.uJ:checked')].map(c=>c.value),TarikhTindakan:$('#uT').value,Catatan:$('#uC').value}); toast('Tindakan dikemas kini.','ok'); loadTind(); }}
+        {t:'Simpan',fn:async()=>{ await api('updateTindakan',{ID:t.ID,Status:$('#uS').value,Jenis:[...document.querySelectorAll('.uJ:checked')].map(c=>c.value),TarikhTindakan:$('#uT').value,Catatan:$('#uC').value,Kaunselor:$('#uK').value}); toast('Tindakan dikemas kini.','ok'); loadTind(); }}
       ]);
     });
   }catch(e){ if($('#tTbl')) $('#tTbl').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
