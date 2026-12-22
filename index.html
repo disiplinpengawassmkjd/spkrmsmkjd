@@ -794,7 +794,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.39';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.40';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -2013,7 +2013,7 @@ const kesLewatId=()=>(S.lewat&&S.lewat.kesId)||'K_LEWAT';
 const kesManual=()=>(S.kes||[]).filter(k=>k.ID!==kesLewatId());
 const lewatN=()=>Number((S.lewat&&S.lewat.n)||S.set.LewatSetiap||3)||3;
 const lewatRekodOn=()=>isGuru()?can('REKOD'):pcan('P_LEWAT');
-const lewatOn=()=>!isData()&&(lewatRekodOn()||can('SAHKAN')||can('LAPORAN'));
+const lewatOn=()=>!isData()&&(lewatRekodOn()||can('SAHKAN')||can('LAPORAN')||isAdmin());
 const katBadge=k=>k==='BERSEBAB'?'<span class="badge b-off">Bersebab</span>':k==='DIKIRA'?'<span class="badge b-Ringan">Dikira</span>':'';
 const lwStatus=x=>x.Status==='SAH'?katBadge(x.Kategori):stBadge(x.Status);
 /** Draf senarai lewat dalam peranti (tidak hilang jika laman dimuat semula). */
@@ -2027,11 +2027,12 @@ function vLewat(){
   if(lewatRekodOn()) tabs.push(['rekod','Rekod Lewat','pen']);
   if(can('SAHKAN')) tabs.push(['sahkan','Pengesahan','checkc'],['senarai','Senarai','clip']);
   if(can('LAPORAN')) tabs.push(['laporan','Laporan','chart']);
+  if(isAdmin()&&!S.latihan) tabs.push(['peranti','Peranti','laptop']);
   if(!tabs.some(t=>t[0]===S.lewatTab)) S.lewatTab=tabs[0][0];
   const m=(S.lewat&&S.lewat.menunggu)||0;
   $('#view').innerHTML=`${tabs.length>1?`<div class="tabs lwTabs">${tabs.map(([k,t,i])=>`<button data-lt="${k}" class="${S.lewatTab===k?'on':''}">${ik(i,1)}${esc(t)}${k==='sahkan'&&m?` <span class="badge b-BELUM">${m}</span>`:''}</button>`).join('')}</div>`:''}<div id="lwBody"></div>`;
   document.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{ S.lewatTab=b.dataset.lt; vLewat(); });
-  return ({rekod:lwRekod,sahkan:lwSahkan,senarai:lwSenarai,laporan:lwLaporan})[S.lewatTab]();
+  return ({rekod:lwRekod,sahkan:lwSahkan,senarai:lwSenarai,laporan:lwLaporan,peranti:lwPeranti})[S.lewatTab]();
 }
 function lwSetMenunggu(n){ if(!S.lewat) S.lewat={}; if(n!=null){ S.lewat.menunggu=n; renderNav(); } }
 
@@ -2189,7 +2190,7 @@ async function lwSenarai(){
     const r=await api('senaraiLewat',{dari:f.dari,hingga:f.hingga,kelas:f.kelas,status:f.status}); if(!$('#lfTbl')) return;
     const L=r.rekod;
     $('#lfTbl').innerHTML=L.length?`<div class="muted" style="margin-bottom:6px">${L.length} rekod${L.length>=1500?' (1500 terkini dipaparkan)':''}</div><table class="tbl"><thead><tr><th>Tarikh</th><th>Murid</th><th>Sebab</th><th>Status</th><th>Kesalahan</th><th></th></tr></thead><tbody>
-      ${L.map(x=>`<tr><td class="nowrap">${fmtD(x.Tarikh)}<div class="muted">${esc(x.Masa)}</div></td><td><a href="#" data-pr="${esc(x.NoDaftar)}"><b>${esc(x.NamaPenuh)}</b></a><div class="muted">${esc(x.Kelas)} · ${esc(x.DirekodOleh)}</div></td>
+      ${L.map(x=>`<tr><td class="nowrap">${fmtD(x.Tarikh)}<div class="muted">${esc(x.Masa)}</div></td><td><a href="#" data-pr="${esc(x.NoDaftar)}"><b>${esc(x.NamaPenuh)}</b></a><div class="muted">${esc(x.Kelas)} · ${esc(x.DirekodOleh)}${x.Peranti?' · '+ik('laptop',1)+esc(x.Peranti):''}</div></td>
         <td>${esc(x.Sebab||'-')}${x.Catatan?`<div class="muted"><i>${esc(x.Catatan)}</i></div>`:''}</td><td>${lwStatus(x)}${x.DisahkanOleh&&x.Status!=='MENUNGGU'?`<div class="muted">${esc(x.DisahkanOleh)}</div>`:''}</td>
         <td>${x.RekodID?`<span class="badge b-Ringan">Dijana</span>${x.Moeis==='SUDAH'?' <span class="badge b-SELESAI">MOEIS</span>':''}`:'<span class="muted">—</span>'}</td>
         <td class="nowrap"><button class="btn sec sm" data-ub="${esc(x.ID)}" title="Ubah">${ik('pen')}</button> <button class="btn red sm" data-pd="${esc(x.ID)}" title="Padam">${ik('trash')}</button></td></tr>`).join('')}</tbody></table>`
@@ -2260,6 +2261,37 @@ async function lwLaporan(){
     if($('#lrP1')) $('#lrP1').onclick=()=>printDoc({tajuk:'Senarai Murid Lewat',sub:fmtD(d.tarikh),meta:[['Tarikh',fmtD(d.tarikh)],['Kelas',d.kelas||'Semua kelas'],['Jumlah',d.harian.length]],badan:d.harian.length?tHarian():'<p>Tiada murid lewat.</p>',bil:d.harian.length});
     if($('#lrP2')) $('#lrP2').onclick=()=>printDoc({tajuk:'Murid Hampir Menerima Kesalahan Lewat',sub:'Baki '+(d.n-1)+' kelewatan Dikira · Tahun '+d.tarikh.slice(0,4),meta:[['Kelas',d.kelas||'Semua kelas'],['Jumlah murid',d.hampir.length]],badan:tHampir(),bil:d.hampir.length});
   }catch(e){ if($('#lrOut')) $('#lrOut').innerHTML=`<div class="card err">${esc(e.message)}</div>`; }
+}
+/* ---------- Peranti pintu pagar (17.40, pentadbir) ---------- */
+const lewatAppUrl=()=>{ try{ return new URL('lewat.html',location.href.split('#')[0].split('?')[0]).href; }catch(e){ return 'lewat.html'; } };
+async function lwPeranti(){
+  $('#lwBody').innerHTML=`<div class="card"><h3>${ik('laptop',1)}Peranti Pintu Pagar</h3>
+    <div class="info">App khas <b>Lewat Hari Ini</b> untuk tablet di pintu pagar: buka <a href="${esc(lewatAppUrl())}" target="_blank" rel="noopener"><b>${esc(lewatAppUrl())}</b></a> pada tablet, pasang ke skrin utama (menu pelayar → <i>Tambah ke skrin utama / Pasang aplikasi</i>), kemudian daftarkan dengan kod di bawah.
+    Tablet kekal berdaftar; pengawas bertugas memilih nama dan memasukkan PIN sendiri. Rekod disimpan atas nama pengawas dan berstatus Menunggu seperti biasa.</div>
+    <div class="row" style="margin-top:10px"><div><label for="ppNama">Nama peranti</label><input id="ppNama" maxlength="40" placeholder="Cth: Tab Pintu Pagar Utama"></div>
+      <button class="btn" id="ppKod" style="flex:0 0 auto;align-self:flex-end">${ik('plus',1)}Daftar peranti baharu</button></div>
+    <div id="ppOut"></div>
+    <div class="tw" id="ppTbl" style="margin-top:12px"><div class="muted">Memuatkan…</div></div></div>
+  <div class="card"><h3>${ik('key',1)}PIN Pengawas</h3>
+    <div class="muted" style="margin-bottom:8px">Pengawas boleh menetapkan PIN sendiri di menu <b>Akaun</b>. Pentadbir boleh menetapkan atau memadam PIN di sini (cth. pengawas terlupa PIN atau disekat selepas 5 cubaan salah).</div>
+    <div class="tw" id="ppPin"><div class="muted">Memuatkan…</div></div></div>`;
+  const lukis=r=>{
+    if(!$('#ppTbl')) return;
+    $('#ppTbl').innerHTML=r.peranti.length?`<table class="tbl"><thead><tr><th>Peranti</th><th>Didaftar</th><th>Terakhir digunakan</th><th>Status</th><th></th></tr></thead><tbody>${r.peranti.map(p=>`<tr><td><b>${esc(p.Nama)}</b></td><td>${esc(fmtD(p.Dicipta))}<div class="muted">${esc(p.DiciptaOleh||'')}</div></td><td>${esc(fmtD(p.TerakhirGuna))}</td><td>${p.Aktif==='YA'?'<span class="badge b-on">Aktif</span>':'<span class="badge b-off">Dibatalkan</span>'}</td><td>${p.Aktif==='YA'?`<button class="btn red sm" data-pb="${esc(p.ID)}">Batalkan</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="muted">Belum ada peranti didaftarkan.</div>';
+    $('#ppPin').innerHTML=r.pengawas.length?`<table class="tbl"><thead><tr><th>Pengawas</th><th>Rekod lewat</th><th>PIN</th><th></th></tr></thead><tbody>${r.pengawas.map(p=>`<tr><td>${esc(p.Nama)}<div class="muted">${esc(p.Jawatan||'')}</div></td><td>${p.boleh?'<span class="badge b-on">Dibenarkan</span>':'<span class="badge b-off">Tiada kebenaran</span>'}</td><td>${p.pin?'Ditetapkan '+esc(fmtD(p.pin)):'<span class="muted">Belum ditetapkan</span>'}</td><td class="nowrap"><button class="btn sec sm" data-ps="${esc(p.ID)}">Tetapkan PIN</button>${p.pin?` <button class="btn red sm" data-pd="${esc(p.ID)}">Padam</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="muted">Tiada akaun pengawas aktif.</div>';
+    $('#ppTbl').querySelectorAll('[data-pb]').forEach(b=>b.onclick=async()=>{ if(!await ask('Batalkan peranti ini? Tablet itu tidak lagi boleh merekod sehingga didaftarkan semula. Rekod yang belum dihantar dari tablet itu tidak dapat dihantar.','Batalkan','red')) return; try{ lukis(await api('perantiBatal',{ID:b.dataset.pb})); toast('Peranti dibatalkan.','ok'); }catch(e){ toast(e.message,'err'); } });
+    $('#ppPin').querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{ const p=r.pengawas.find(x=>x.ID===b.dataset.ps);
+      modal('Tetapkan PIN — '+p.Nama,`<label for="ppP">PIN baharu (4–6 digit)</label><input id="ppP" inputmode="numeric" maxlength="6" autocomplete="off"><div class="muted" style="margin-top:6px">Elakkan PIN mudah seperti 1111 atau 1234. Maklumkan PIN kepada pengawas secara peribadi.</div>`,
+        [{t:'Batal',cls:'sec'},{t:'Simpan',fn:async()=>{ lukis(await api('pinLewatAdmin',{ID:p.ID,pin:$('#ppP').value})); toast('PIN ditetapkan.','ok'); }}]); });
+    $('#ppPin').querySelectorAll('[data-pd]').forEach(b=>b.onclick=async()=>{ if(!await ask('Padam PIN pengawas ini? Pengawas tidak boleh bertugas di tablet sehingga PIN baharu ditetapkan.','Padam','red')) return; try{ lukis(await api('pinLewatAdmin',{ID:b.dataset.pd,padam:true})); toast('PIN dipadam.','ok'); }catch(e){ toast(e.message,'err'); } });
+  };
+  $('#ppKod').onclick=async()=>{
+    try{ const k=await api('perantiKod',{nama:$('#ppNama').value});
+      $('#ppOut').innerHTML=`<div class="info warn" style="margin-top:10px;text-align:center"><div>Masukkan kod ini dalam app Pintu Pagar pada tablet <b>${esc(k.nama)}</b>:</div><div style="font-size:2.4em;font-weight:800;letter-spacing:8px;margin:6px 0">${esc(k.kod)}</div><div class="muted">Sah selama ${k.minit} minit dan sekali guna sahaja. Selepas didaftarkan, tekan Muat semula.</div><button class="btn sec sm" id="ppSegar" style="margin-top:6px">${ik('refresh',1)}Muat semula senarai</button></div>`;
+      $('#ppSegar').onclick=lwPeranti;
+    }catch(e){ toast(e.message,'err'); }
+  };
+  try{ lukis(await api('perantiSenarai')); }catch(e){ if($('#ppTbl')) $('#ppTbl').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
 }
 /** Kad Lewat dalam profil murid (guru). */
 function lwProfilHtml(p){
@@ -3577,6 +3609,11 @@ function vAkaun(){
       <div class="akBawah">${S.latihan&&isAdmin()?('<button class="btn sm sec" id="aSeed">'+ik('refresh',1)+'Jana semula data latihan</button>'):''}
         <button class="btn sm ${S.latihan?'sec':'amb'}" id="aLat">${S.latihan?(ik('undo',1)+'Keluar mod latihan'):(ik('flask',1)+'Masuk mod latihan')}</button></div>
     </div>
+    ${S.user.Peranan==='PENGAWAS'&&pcan('P_LEWAT')&&!S.latihan?`<div class="card"><h3>${ik('key',1)}PIN Pintu Pagar</h3>
+      <div class="muted">PIN 4–6 digit untuk mula bertugas di tablet <b>Lewat Hari Ini</b> di pintu pagar. Jangan kongsi PIN anda.</div>
+      <label for="aPin">PIN baharu</label><input type="password" id="aPin" inputmode="numeric" maxlength="6" autocomplete="new-password">
+      <label for="aPin2">Sahkan PIN</label><input type="password" id="aPin2" inputmode="numeric" maxlength="6" autocomplete="new-password">
+      <div class="akBawah"><button class="btn" id="aPinS">Simpan PIN</button></div></div>`:''}
     <div class="card"><h3>${ik('lock',1)}Tukar Kata Laluan</h3>
       <label for="aOld">Kata laluan semasa</label><input type="password" id="aOld" autocomplete="current-password">
       <label for="aNew">Kata laluan baharu (min. 8 aksara)</label><input type="password" id="aNew" autocomplete="new-password">
@@ -3584,6 +3621,10 @@ function vAkaun(){
       <div class="akBawah"><button class="btn" id="aSave">Tukar Kata Laluan</button></div>
     </div>
   </div>`;
+  if($('#aPinS')) $('#aPinS').onclick=async()=>{
+    if($('#aPin').value!==$('#aPin2').value) return toast('Pengesahan PIN tidak sepadan.','err');
+    try{ await api('pinLewat',{pin:$('#aPin').value}); toast('PIN pintu pagar disimpan.','ok'); $('#aPin').value=$('#aPin2').value=''; }catch(e){ toast(e.message,'err'); }
+  };
   $('#aSave').onclick=async()=>{
     if($('#aNew').value!==$('#aNew2').value) return toast('Pengesahan kata laluan tidak sepadan.','err');
     try{ await api('changePassword',{lama:$('#aOld').value,baru:$('#aNew').value}); toast('Kata laluan berjaya ditukar.','ok'); vAkaun(); }
