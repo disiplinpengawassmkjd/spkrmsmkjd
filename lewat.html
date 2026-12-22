@@ -18,7 +18,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" id="favicon" href="icon-192.png">
 <style id="app-css">
 /* =====================================================================
    01-gaya.css — Token reka bentuk
@@ -750,12 +750,13 @@ html.matahari{zoom:1.12}
 html.matahari{--latar:#ffffff;--permukaan:#ffffff;--permukaan-2:#f2f2f2;--teks:#000000;--teks-lemah:#1f1f1f;--garis:#000000;--garis-input:#000000;--jenama:#0a2a8a;--jenama-lembut:#dbe5ff}
 html.matahari .lwM,html.matahari .lwKelas button,html.matahari .lwSb button,html.matahari .card,html.matahari .stat{border-width:2px}
 html.matahari .lwM b{font-size:18px}
+html.matahari #appBg{display:none!important}   /* latar gambar dimatikan dalam mod cahaya matahari supaya kontras maksimum */
 @media(max-width:900px){.lwTx,#hdU span{display:none}#hdU br:first-of-type{display:none}.brand small{-webkit-line-clamp:1!important}.topbar{gap:8px;padding-left:10px;padding-right:10px}}
 </style>
 </head>
 <body>
 <header class="topbar">
-  <img src="logo.png" alt="" onerror="this.style.visibility='hidden'">
+  <img id="hdLogo" alt="Logo">
   <div class="brand"><b id="hdSek">Lewat Hari Ini</b><small id="hdSub">App Pintu Pagar</small></div>
   <span class="lwSt" id="hdSt"></span>
   <span class="jam" id="hdJam"></span>
@@ -778,7 +779,7 @@ html.matahari .lwM b{font-size:18px}
 <script>
 'use strict';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const VERSI_APP = 'P2.0';
+const VERSI_APP = 'P2.2';
 const SEBAB = ['Bas lewat','Hujan','Bangun lewat','Masalah kenderaan','Urusan keluarga','Lain-lain'];
 const SEBAB_PENDEK = {'Bas lewat':'Bas','Hujan':'Hujan','Bangun lewat':'Bangun','Masalah kenderaan':'Kenderaan','Urusan keluarga':'Keluarga','Lain-lain':'Lain'};
 const REHAT_MINIT = 60;            // tamat tugas automatik jika tiada sentuhan
@@ -978,16 +979,50 @@ function keputusan(r){
 }
 function perantiBatal(msg){ LS.del('kunci'); LS.del('tugas'); K=null; T=null; skrinPasang(msg); }
 
+/* ---------- Latar belakang sistem (sama seperti index.html; simpanan dikongsi: dm_abg / dm_abg_id) ---------- */
+function setAppBg(data, overlay){
+  let el=$('#appBg'); if(!el){ el=document.createElement('div'); el.id='appBg'; el.setAttribute('aria-hidden','true'); document.body.prepend(el); }
+  const o=Math.max(0,Math.min(90,+overlay||0))/100;
+  el.style.setProperty('--abg-o',o); el.style.setProperty('--abg-img',data?`url("${data}")`:'none');
+  document.body.classList.toggle('appbg',!!data);
+}
+const LSR = { get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} }, del:k=>{ try{ localStorage.removeItem(k); }catch(e){} } };
+async function latar(){
+  if(!D) return;
+  const id=D.latarId||'', ov=D.latarOv||60;
+  if(!id){ LSR.del('dm_abg'); LSR.del('dm_abg_id'); setAppBg('',0); return; }
+  if(LSR.get('dm_abg_id')===id && LSR.get('dm_abg')){ setAppBg(LSR.get('dm_abg'),ov); return; }
+  try{ const r=await api('perantiLatar',{kunci:K}); if(r&&r.data){ setAppBg(r.data,ov); LSR.set('dm_abg',r.data); LSR.set('dm_abg_id',r.id); } }catch(e){}
+}
+if(LSR.get('dm_abg')) setAppBg(LSR.get('dm_abg'), (D&&D.latarOv)||60);
+
+/* ---------- Logo sekolah (sama seperti sistem: logo sekolah → logo.png → logo terbina; simpanan dikongsi dm_logo / dm_logo_id) ---------- */
+const SVG_LOGO = 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 4 8 12v18c0 15 10 26 24 30 14-4 24-15 24-30V12z" fill="#1d3f94"/><path d="M22 32l7 7 13-14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+function pasangLogo(src){
+  const img=$('#hdLogo'); if(!img) return;
+  img.onerror=function(){ if(this.dataset.s==='2') return; if(this.dataset.s==='1'){ this.dataset.s='2'; this.src=SVG_LOGO; } else { this.dataset.s='1'; this.src='logo.png'; } };
+  delete img.dataset.s; img.src=src||'logo.png';
+  if(src) $('#favicon').href=src;
+}
+function logoDariData(d){
+  if(!d) return;
+  if(!d.logoId){ LSR.del('dm_logo'); LSR.del('dm_logo_id'); pasangLogo(''); return; }
+  if(d.logo){ LSR.set('dm_logo',d.logo); LSR.set('dm_logo_id',d.logoId); pasangLogo(d.logo); return; }
+  if(LSR.get('dm_logo_id')===d.logoId && LSR.get('dm_logo')) pasangLogo(LSR.get('dm_logo'));
+}
+pasangLogo(LSR.get('dm_logo')||'');
+
 /* ---------- Data ---------- */
 let MM=null, SAMA={};
 function muridMap(){ if(!MM){ MM={}; SAMA={}; ((D&&D.murid)||[]).forEach(m=>{ MM[m[0]]=m; const k=m[2]+'|'+kanon(pendek(m[1])); SAMA[k]=(SAMA[k]||0)+1; }); } return MM; }
 async function muatData(ringkas){
   try{
-    const r = await api('perantiData',{ kunci:K, ringkas:!!ringkas });
+    const r = await api('perantiData',{ kunci:K, ringkas:!!ringkas, logoId: ringkas?undefined:(LSR.get('dm_logo')?LSR.get('dm_logo_id')||'':'') });
+    if(!ringkas) logoDariData(r); delete r.logo;
     D = ringkas && D ? Object.assign(D, r) : r; LS.set('data', D); if(!ringkas) MM=null;
     if(r.kini){ const p=r.kini.split(/[- :]/).map(Number); beza=new Date(p[0],p[1]-1,p[2],p[3],p[4],p[5]).getTime()-Date.now(); if(Math.abs(beza)<30000) beza=0; try{ localStorage.setItem('lwp_beza',String(beza)); }catch(e){} }
     $('#sBar').classList.toggle('hidden',!D.selenggara); $('#sBar').textContent=D.selenggara?'Sistem dalam mod penyelenggaraan. Rekod disimpan dalam tab dan dihantar apabila selesai.':'';
-    jam(); return true;
+    jam(); if(!ringkas) latar(); return true;
   }catch(e){ if(e.code==='PERANTI'){ perantiBatal(e.message); return false; } if(!D) throw e; return false; }
 }
 
