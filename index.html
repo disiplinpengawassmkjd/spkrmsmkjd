@@ -794,7 +794,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.40';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.41';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -2034,6 +2034,12 @@ function vLewat(){
   document.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{ S.lewatTab=b.dataset.lt; vLewat(); });
   return ({rekod:lwRekod,sahkan:lwSahkan,senarai:lwSenarai,laporan:lwLaporan,peranti:lwPeranti})[S.lewatTab]();
 }
+/** Calon padanan bagi nama yang ditulis di pintu pagar: murid sekelas dahulu, kemudian nama hampir sama. */
+function lwCalon(x){
+  const w=String(x.NamaPenuh||'').toLowerCase().split(/\s+/).filter(t=>t.length>2&&!['bin','binti','a/l','a/p'].includes(t));
+  const skor=m=>{ const n=m.NamaPenuh.toLowerCase(); return (m.Kelas===x.Kelas?10:0)+w.filter(t=>n.includes(t)).length*3; };
+  return S.murid.map(m=>[skor(m),m]).filter(a=>a[0]>0).sort((a,b)=>b[0]-a[0]||a[1].NamaPenuh.localeCompare(b[1].NamaPenuh)).slice(0,60).map(a=>a[1]);
+}
 function lwSetMenunggu(n){ if(!S.lewat) S.lewat={}; if(n!=null){ S.lewat.menunggu=n; renderNav(); } }
 
 /* ---------- Skrin rekod (pengawas / guru) ---------- */
@@ -2150,7 +2156,9 @@ async function lwSahkan(){
     const kat={}; L.forEach(x=>kat[x.ID]='DIKIRA');
     $('#lsTbl').innerHTML=L.length?`<table class="tbl"><thead><tr><th><input type="checkbox" id="lsAll" aria-label="Pilih semua"></th><th>Tarikh</th><th>Murid</th><th>Sebab</th><th>Direkod oleh</th><th>Kategori</th></tr></thead><tbody>
       ${L.map(x=>`<tr><td><input type="checkbox" class="lsC" value="${esc(x.ID)}"></td><td class="nowrap">${fmtD(x.Tarikh)}<div class="muted">${esc(x.Masa)}</div></td>
-        <td><b>${esc(x.NamaPenuh)}</b><div class="muted">${esc(x.Kelas)} · ${esc(x.NoDaftar)}</div></td><td>${esc(x.Sebab||'-')}${x.Catatan?`<div class="muted"><i>${esc(x.Catatan)}</i></div>`:''}</td><td>${esc(x.DirekodOleh)}</td>
+        <td>${x.NoDaftar?`<b>${esc(x.NamaPenuh)}</b><div class="muted">${esc(x.Kelas)} · ${esc(x.NoDaftar)}</div>`:`<span class="badge b-BELUM">${ik('alert',1)}Tiada dalam senarai</span><div><b>${esc(x.NamaPenuh)}</b> <span class="muted">${esc(x.Kelas||'')}</span></div>
+          <select class="lsPd" data-id="${esc(x.ID)}" aria-label="Padankan murid" style="margin-top:4px"><option value="">— Padankan dengan murid —</option>${lwCalon(x).map(m=>`<option value="${esc(m.NoDaftar)}">${esc(m.NamaPenuh)} · ${esc(m.Kelas)}</option>`).join('')}</select>`}</td>
+        <td>${esc(x.Sebab||'-')}${x.Catatan&&x.NoDaftar?`<div class="muted"><i>${esc(x.Catatan)}</i></div>`:''}</td><td>${esc(x.DirekodOleh)}${x.Peranti?`<div class="muted">${ik('laptop',1)}${esc(x.Peranti)}</div>`:''}</td>
         <td><div class="lwSeg" data-id="${esc(x.ID)}"><button data-v="DIKIRA" class="on">Dikira</button><button data-v="BERSEBAB">Bersebab</button></div></td></tr>`).join('')}</tbody></table>`
       :'<div class="muted">'+ik('checkc',1)+'Tiada rekod lewat menunggu pengesahan.</div>';
     $('#lsTbl').querySelectorAll('.lwSeg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ kat[g.dataset.id]=b.dataset.v; g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); }));
@@ -2159,10 +2167,13 @@ async function lwSahkan(){
     if($('#lsAll')) $('#lsAll').onchange=e=>{ document.querySelectorAll('.lsC').forEach(c=>c.checked=e.target.checked); upd(); };
     document.querySelectorAll('.lsC').forEach(c=>c.onchange=upd); upd();
     const sahkan=async ids=>{
+      const padan={}; document.querySelectorAll('.lsPd').forEach(s=>{ if(s.value) padan[s.dataset.id]=s.value; });
+      const belum=L.filter(x=>ids.includes(x.ID)&&!x.NoDaftar&&!padan[x.ID]);
+      if(belum.length) return toast(`Padankan dahulu: ${belum.map(x=>x.NamaPenuh).join(', ')} — atau tolak rekod itu.`,'err');
       const k={}; ids.forEach(id=>k[id]=kat[id]);
       const b=ids.filter(id=>k[id]==='BERSEBAB').length;
       if(!await ask(`Sahkan ${ids.length} rekod lewat? ${ids.length-b} Dikira, ${b} Bersebab.`,'Sahkan','grn')) return;
-      try{ const x=await api('sahkanLewat',{IDs:ids,keputusan:'SAH',kategori:k}); lwSetMenunggu(x.menunggu);
+      try{ const x=await api('sahkanLewat',{IDs:ids,keputusan:'SAH',kategori:k,padan}); lwSetMenunggu(x.menunggu);
         toast(`${x.dikemaskini} rekod lewat disahkan.`+(x.kesalahanBaru?` ${x.kesalahanBaru} kesalahan "Lewat ke sekolah" dijana.`:''),'ok'); lwSahkan(); }
       catch(e){ toast(e.message,'err'); }
     };
@@ -2267,7 +2278,7 @@ const lewatAppUrl=()=>{ try{ return new URL('lewat.html',location.href.split('#'
 async function lwPeranti(){
   $('#lwBody').innerHTML=`<div class="card"><h3>${ik('laptop',1)}Peranti Pintu Pagar</h3>
     <div class="info">App khas <b>Lewat Hari Ini</b> untuk tablet di pintu pagar: buka <a href="${esc(lewatAppUrl())}" target="_blank" rel="noopener"><b>${esc(lewatAppUrl())}</b></a> pada tablet, pasang ke skrin utama (menu pelayar → <i>Tambah ke skrin utama / Pasang aplikasi</i>), kemudian daftarkan dengan kod di bawah.
-    Tablet kekal berdaftar; pengawas bertugas memilih nama dan memasukkan PIN sendiri. Rekod disimpan atas nama pengawas dan berstatus Menunggu seperti biasa.</div>
+    Tablet kekal berdaftar; pengawas bertugas memilih nama dan memasukkan PIN sendiri. Rekod disimpan atas nama pengawas dan berstatus Menunggu seperti biasa.<br>Disyorkan: hidupkan <b>Pin skrin / Penyematan apl</b> di tablet Android (Tetapan → Keselamatan) supaya app tidak boleh ditutup oleh murid.</div>
     <div class="row" style="margin-top:10px"><div><label for="ppNama">Nama peranti</label><input id="ppNama" maxlength="40" placeholder="Cth: Tab Pintu Pagar Utama"></div>
       <button class="btn" id="ppKod" style="flex:0 0 auto;align-self:flex-end">${ik('plus',1)}Daftar peranti baharu</button></div>
     <div id="ppOut"></div>
