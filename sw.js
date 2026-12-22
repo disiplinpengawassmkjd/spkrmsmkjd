@@ -5,35 +5,36 @@
  *
  * Cara kerja:
  *  - Halaman aplikasi (index.html): RANGKAIAN DAHULU. Setiap kali dibuka / dimuat semula, versi terkini
- *    diambil terus daripada pelayan (memintas cache pelayar DAN cache CDN GitHub Pages yang boleh menyimpan
- *    salinan lama sehingga 10 minit) dan salinannya disimpan untuk kegunaan luar talian.
+ *    diambil terus daripada pelayan (memintas cache pelayar) dan salinannya disimpan untuk kegunaan luar talian.
  *    Jika tiada internet, atau pelayan tidak menjawab dalam masa yang ditetapkan, salinan tersimpan dipaparkan.
  *  - Ikon, logo dan manifest: salinan tersimpan dipaparkan serta-merta dan dikemas kini di latar belakang.
- *  - Pustaka luar yang bervesi dalam alamatnya (SheetJS, jsDelivr @versi): disimpan sekali dan digunakan semula.
- *  - Alamat luar lain (log masuk Google, Telegram) tidak disentuh: sentiasa terus ke sumbernya.
+ *  - Pustaka luar (SheetJS) bervesi dalam alamatnya: disimpan sekali dan digunakan semula.
  *  - Panggilan API (POST) dan Google Apps Script tidak pernah disimpan.
+ *  - App Pintu Pagar (lewat.html, 17.40) dilayan dengan cara yang sama tetapi sebagai halaman berasingan.
  */
 const CACHE = 'demerit-app';            // nama tetap: tidak perlu ditukar
 const MASA_TUNGGU_MS = 6000;            // jika rangkaian terlalu perlahan, guna salinan tersimpan
 const HALAMAN = './index.html';
-const SHELL = [HALAMAN, './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './logo.png'];
-const LUAR = ['https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'];   // disimpan tanpa melambatkan pemasangan
-// Hanya pustaka luar yang alamatnya mengandungi nombor versi boleh disimpan secara kekal
-const BERVERSI = /^https:\/\/(cdn\.sheetjs\.com\/xlsx-\d|cdn\.jsdelivr\.net\/npm\/[^/]+@\d)/;
-
-/** fetch dengan had masa supaya pemasangan tidak tergantung jika rangkaian perlahan. */
-function ambil(u, opt, ms) {
-  return Promise.race([fetch(u, opt), new Promise((_, gagal) => setTimeout(() => gagal(new Error('masa tamat')), ms))]);
-}
-function simpan(c, u) {
-  return ambil(u, { cache: 'no-store' }, 8000).then(r => (r.ok || r.type === 'opaque') ? c.put(u, r) : null).catch(() => null);
-}
+const LEWAT = './lewat.html';           // app Pintu Pagar (17.40)
+const SHELL = [
+  HALAMAN,
+  LEWAT,
+  './manifest-lewat.json',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
+  './logo.png',
+  'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'
+];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => {
-    LUAR.forEach(u => simpan(c, u));                      // tidak ditunggu
-    return Promise.all(SHELL.map(u => simpan(c, u)));
-  }).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => Promise.all(SHELL.map(u =>
+        fetch(u, { cache: 'no-store' }).then(r => (r.ok || r.type === 'opaque') ? c.put(u, r) : null).catch(() => null))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 // Serasi dengan butang "Muat Semula" versi lama
@@ -47,20 +48,19 @@ self.addEventListener('activate', e => {
   );
 });
 
-/** Ambil index.html terkini (memintas cache pelayar) dan simpan salinannya. */
-function ambilHalaman() {
-  // ?_v= memaksa CDN GitHub Pages mengambil fail terkini (tanpanya, salinan lama boleh dihantar sehingga 10 minit
-  // selepas index.html dimuat naik, dan mesej "Versi baharu tersedia" akan berulang walaupun dimuat semula).
-  return fetch(HALAMAN + '?_v=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' }).then(res => {
-    if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(HALAMAN, cp)); }
+/** Ambil halaman terkini (memintas cache pelayar) dan simpan salinannya. */
+function ambilHalaman(h) {
+  return fetch(h, { cache: 'no-store', credentials: 'same-origin' }).then(res => {
+    if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(h, cp)); }
     return res;
   });
 }
 
 /** Rangkaian dahulu; salinan tersimpan jika luar talian, ralat pelayan atau terlalu perlahan. */
-function halaman() {
-  const net = ambilHalaman();
-  const simpanan = () => caches.match(HALAMAN);
+function halaman(h) {
+  h = h || HALAMAN;
+  const net = ambilHalaman(h);
+  const simpanan = () => caches.match(h);
   return new Promise(selesai => {
     let siap = false;
     const guna = r => { if (!siap && r) { siap = true; selesai(r); } };
@@ -88,18 +88,14 @@ self.addEventListener('fetch', e => {
   // Semakan versi oleh aplikasi (index.html?_v=...): sentiasa terus dari rangkaian
   if (url.searchParams.has('_v')) { e.respondWith(fetch(req.url, { cache: 'no-store' })); return; }
 
-  // Halaman aplikasi
+  // Halaman aplikasi: app Pintu Pagar (lewat.html) dan app utama (index.html)
   const diriSendiri = url.origin === self.location.origin;
-  if (req.mode === 'navigate' || (diriSendiri && /\/(index\.html)?$/.test(url.pathname))) {
-    e.respondWith(halaman());
-    return;
-  }
+  if (diriSendiri && /\/lewat\.html$/.test(url.pathname)) { e.respondWith(halaman(LEWAT)); return; }
+  if (req.mode === 'navigate' && diriSendiri && !/\/[^/]*\.html$/.test(url.pathname.replace(/\/index\.html$/, '/'))) { e.respondWith(halaman()); return; }
+  if (diriSendiri && /\/(index\.html)?$/.test(url.pathname)) { e.respondWith(halaman()); return; }
+  if (req.mode === 'navigate') return;               // halaman lain: terus dari rangkaian
 
-  // Alamat luar lain (log masuk Google, Telegram, dsb.) TIDAK dipintas: ia berubah dari semasa ke semasa
-  // dan mesti sentiasa diambil terus daripada sumbernya.
-  if (!diriSendiri && !BERVERSI.test(req.url)) return;
-
-  // Pustaka luar bervesi (nombor versi dalam alamat): simpan sekali
+  // Pustaka luar bervesi: simpan sekali
   if (!diriSendiri) {
     e.respondWith(caches.match(req).then(c => c || fetch(req).then(res => {
       if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(CACHE).then(x => x.put(req, cp)); }
@@ -114,7 +110,7 @@ self.addEventListener('fetch', e => {
       const net = fetch(req, { cache: 'no-cache' }).then(res => {
         if (res && res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
         return res;
-      }).catch(() => cached || Response.error());
+      }).catch(() => cached);
       if (cached) { e.waitUntil(net.catch(() => {})); return cached; }
       return net;
     })
