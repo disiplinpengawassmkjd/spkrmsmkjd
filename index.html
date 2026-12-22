@@ -435,6 +435,31 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 .tabs button:hover{background:var(--permukaan);border-color:var(--jenama)}
 .tabs button.on{background:var(--jenama);color:var(--teks-songsang);border-color:var(--jenama);box-shadow:none}
 .tabs.tKump{margin-bottom:8px}
+/* Lewat Hari Ini (17.38): butang besar untuk telefon */
+.lwMasa{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:1.15em;font-weight:700}
+.lwMasa .lwTrk{font-size:var(--saiz-label);font-weight:400;display:flex;gap:6px;align-items:center;margin:0}.lwMasa .lwTrk input{width:auto}
+.lwNota{font-size:12px;margin:4px 0 6px}
+.lw .sp{flex-wrap:wrap;gap:8px}.lw .sp h3{font-size:1.05em}
+.lwCari{font-size:1.15em;min-height:52px}
+.lwKelas{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.lwKelas button{font:inherit;font-weight:600;min-height:48px;min-width:76px;padding:0 14px;border-radius:var(--sudut);border:1px solid var(--garis-input);background:var(--permukaan);color:var(--teks);cursor:pointer}
+.lwKelas button.on{background:var(--jenama);color:var(--teks-songsang);border-color:var(--jenama)}
+.lwHasil{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}
+.lwM{font:inherit;text-align:left;min-height:60px;padding:10px 14px;border-radius:var(--sudut);border:1px solid var(--garis-input);background:var(--permukaan);color:var(--teks);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.lwM b{font-size:1.02em}.lwM span{color:var(--teks-lemah);font-size:var(--saiz-label)}.lwM em{font-style:normal;font-size:12px;font-weight:700}
+.lwM.on{border:2px solid var(--jenama);background:var(--jenama-lembut)}.lwM.on em{color:var(--jenama)}
+.lwM.dah{opacity:.55;cursor:default}
+.lwI{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--garis)}
+.lwIm{display:flex;flex-direction:column}.lwIm span{color:var(--teks-lemah);font-size:var(--saiz-label)}
+.lwI select{min-height:46px;width:auto;max-width:160px}.lwX{min-height:46px;min-width:46px}
+.lwHantar{width:100%;min-height:56px;font-size:1.1em;margin-top:12px;position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:2}
+.lwFab{width:100%;min-height:50px;margin-top:12px;position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:2;background:var(--ringan,#15803d);border-color:transparent}
+.lwSeg{display:inline-flex;border:1px solid var(--garis-input);border-radius:var(--sudut);overflow:hidden}
+.lwSeg button{font:inherit;min-height:40px;padding:0 12px;border:0;background:var(--permukaan);color:var(--teks);cursor:pointer}
+.lwSeg button.on{background:var(--jenama);color:var(--teks-songsang)}
+.lwBar{display:flex;flex-direction:column;gap:6px}.lwBr{display:grid;grid-template-columns:minmax(80px,35%) 1fr 40px;gap:8px;align-items:center;font-size:var(--saiz-label)}
+.lwBt{height:12px;background:var(--permukaan-2);border-radius:6px;overflow:hidden}.lwBt i{display:block;height:100%;background:var(--jenama)}.lwBr b{text-align:right}
+@media(max-width:560px){.lwI{grid-template-columns:1fr auto;}.lwI .lwIm{grid-column:1/-1}.lwI select{max-width:none;width:100%}.lwHasil{grid-template-columns:1fr}}
 .tabs.tSub{gap:4px;padding:6px;background:var(--jenama-lembut);border-radius:var(--sudut)}
 .tabs.tSub button{padding:6px 12px;background:transparent;border-color:transparent}
 .tabs.tSub button:hover{background:var(--permukaan);border-color:var(--garis-input)}
@@ -769,7 +794,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.37';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.39';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -918,11 +943,11 @@ document.addEventListener('click',async ev=>{
 const isGuru = () => S.user && S.user.Peranan==='GURU';
 /** Kebenaran guru mengikut jawatan (pengguna lama tanpa senarai kebenaran = akses penuh) */
 const can = p => isGuru() && (!S.user.perms || S.user.perms.includes(p));
-const PPERMS=[['P_REKOD','Merekod kesalahan'],['P_SEMUA','Melihat semua rekod sekolah'],['P_TERUS','Rekod terus dikira (tanpa pengesahan guru)']];
+const PPERMS=[['P_REKOD','Merekod kesalahan'],['P_SEMUA','Melihat semua rekod sekolah'],['P_TERUS','Rekod terus dikira (tanpa pengesahan guru)'],['P_LEWAT','Merekod murid lewat (Lewat Hari Ini)']];
 const PERMS=[['REKOD','Rekod kesalahan'],['EDIT','Edit / padam rekod'],['SAHKAN','Sahkan rekod'],['TINDAKAN','Tindakan susulan'],['MOEIS','Kemasukan MOEIS'],['LAPORAN','Laporan']];
 const ownOnly = () => S.user && S.user.Peranan==='PENGAWAS' && !pcan('P_SEMUA');
 const isData = () => S.user && S.user.Peranan==='DATA';
-const pcan = p => S.user && S.user.Peranan==='PENGAWAS' && (S.user.perms ? S.user.perms.includes(p) : ({P_REKOD:S.set.PengawasRekod==='YA',P_SEMUA:S.set.PengawasLihat==='SEMUA',P_TERUS:S.set.PengesahanPengawas==='TIDAK'})[p]);
+const pcan = p => S.user && S.user.Peranan==='PENGAWAS' && (S.user.perms ? S.user.perms.includes(p) : ({P_REKOD:S.set.PengawasRekod==='YA',P_SEMUA:S.set.PengawasLihat==='SEMUA',P_TERUS:S.set.PengesahanPengawas==='TIDAK',P_LEWAT:S.set.PengawasRekod==='YA'})[p]);
 const kelasSort = (a,b) => String(a).localeCompare(String(b),'ms',{numeric:true});
 const muridByNo = no => S.murid.find(m=>m.NoDaftar===no) || S.muridArkib.find(m=>m.NoDaftar===no);
 const roleName = u => u.Peranan==='GURU' ? (u.Pentadbir===true||u.Pentadbir==='YA' ? 'Guru (Pentadbir)' : 'Guru') : u.Peranan==='DATA' ? 'Pengurus Data Murid' : 'Pengawas';
@@ -1628,28 +1653,31 @@ const HR=(()=>{
     /** Senarai rekod dalam peranti milik pengguna semasa (boleh dibuang sebelum dihantar). */
     senarai:()=>baca().filter(milik),
     buang(cid){ tulis(baca().filter(x=>x.cid!==cid)); },
-    async hantar(payload){
-      const cid=cidBaru(), data=Object.assign({},payload,{clientId:cid});
-      try{ const res=await api('recordOffence',data); return {jenis:res.amaranPendua?'amaranPendua':'disimpan',res}; }
+    /** hantar(payload, tindakan): tindakan lalai 'recordOffence'; 'rekodLewat' bagi Lewat Hari Ini (17.38). */
+    async hantar(payload,tindakan){
+      const a=tindakan||'recordOffence', cid=cidBaru(), data=Object.assign({},payload,{clientId:cid});
+      try{ const res=await api(a,data); return {jenis:res.amaranPendua?'amaranPendua':'disimpan',res}; }
       catch(e){
         if(!e.offline&&e.code!=='SIBUK'&&e.code!=='SELENGGARA') throw e;
-        const q=baca(); q.push({cid,data:payload,t:Date.now(),u:S.user&&S.user.ID,lat:!!S.latihan}); tulis(q);
+        const q=baca(); q.push({cid,a:a==='recordOffence'?undefined:a,data:payload,t:Date.now(),u:S.user&&S.user.ID,lat:!!S.latihan}); tulis(q);
         return {jenis:'peranti',sebab:e.code||'LUAR'};
       }
     },
     async gilir(manual){
       if(sedang||!S.token) return; const q=baca().filter(milik); if(!q.length){ renderOffBar(); return; }
-      sedang=true; let ok=0;
+      sedang=true; let ok=0; const pendua=[], ralat=[];
       try{
         for(const it of q){
           const prev=S.latihan; S.latihan=it.lat;
-          try{ await api('recordOffence',Object.assign({},it.data,{clientId:it.cid,dariGilir:true})); ok++; tulis(baca().filter(x=>x.cid!==it.cid)); }
+          try{ const res=await api(it.a||'recordOffence',Object.assign({},it.data,{clientId:it.cid,dariGilir:true})); ok++; tulis(baca().filter(x=>x.cid!==it.cid));
+            if(it.a==='rekodLewat'&&res){ (res.pendua||[]).forEach(x=>pendua.push(x)); (res.ralat||[]).forEach(x=>ralat.push(x)); } }
           catch(e){ if(sementara(e)) break;
             toast('Rekod luar talian gagal dihantar: '+e.message,'err'); tulis(baca().filter(x=>x.cid!==it.cid)); }
           finally{ S.latihan=prev; }
         }
       }finally{ sedang=false; }
-      if(ok){ S.offline=false; if(S.set&&S.set.ModSelenggara==='YA'){ S.set.ModSelenggara='TIDAK'; renderSysBar(); } toast(`${ok} rekod luar talian berjaya dihantar.`,'ok'); renderOffBar(); }
+      if(ok){ S.offline=false; if(S.set&&S.set.ModSelenggara==='YA'){ S.set.ModSelenggara='TIDAK'; renderSysBar(); } toast(`${ok} rekod luar talian berjaya dihantar.`,'ok'); renderOffBar();
+        if(pendua.length||ralat.length) lwKeputusan({disimpan:'Rekod lewat luar talian telah dihantar.',pendua,ralat}); }
       else if(manual && HR.bil()) toast('Rekod belum dapat dihantar. Sistem akan mencuba lagi secara automatik.','err');
     }
   };
@@ -1671,8 +1699,9 @@ function paparGilir(){
   const ks=id=>{ const k=(S.kes||[]).find(x=>x.ID===id); return k?(k.Kesalahan+(k.Butiran?' – '+k.Butiran:'')):id; };
   modal('Rekod Dalam Peranti (Belum Dihantar)',`<div class="muted" style="margin-bottom:8px">Rekod ini akan dihantar secara automatik apabila sambungan pulih. Buang rekod yang tersilap sebelum dihantar.</div>
     <div class="gilirL">${L.map(it=>`<div class="gilirI">
-      <div class="gilirM"><b>${it.data.noDaftarList.map(no=>esc(nm(no))).join('<br>')}</b>
-        <div>${esc(ks(it.data.kesalahanID))}${it.lat?' <span class="badge b-off">Latihan</span>':''}</div>
+      <div class="gilirM">${it.a==='rekodLewat'?`<b>${it.data.items.map(x=>esc(nm(x.no))+' <span class="muted">'+esc(x.masa||'')+'</span>').join('<br>')}</b>
+        <div>${ik('clock',1)}Lewat Hari Ini (${it.data.items.length} murid)${it.lat?' <span class="badge b-off">Latihan</span>':''}</div>`:`<b>${it.data.noDaftarList.map(no=>esc(nm(no))).join('<br>')}</b>
+        <div>${esc(ks(it.data.kesalahanID))}${it.lat?' <span class="badge b-off">Latihan</span>':''}</div>`}
         ${it.data.catatan?`<div class="muted">${esc(it.data.catatan)}</div>`:''}
         <div class="muted">${esc(it.data.tarikh||'')} ${esc(it.data.masa||'')} · disimpan ${esc(new Date(it.t).toLocaleString('ms-MY',{dateStyle:'short',timeStyle:'short'}))}</div></div>
       <button class="btn sm red" data-buang="${esc(it.cid)}">${ik('trash',1)}Buang</button></div>`).join('')}</div>`,
@@ -1916,6 +1945,7 @@ function showWelcome(){
   if(can('TINDAKAN')&&S.tindakanBuka) info.push(`${S.tindakanBuka} tindakan susulan belum selesai`);
   if(can('MOEIS')&&S.moeisBelum) info.push(`${S.moeisBelum} kemasukan MOEIS belum dibuat`);
   if(sahOn()&&S.menunggu) info.push(`${S.menunggu} rekod menunggu pengesahan`);
+  if(can('SAHKAN')&&S.lewat&&S.lewat.menunggu) info.push(`${S.lewat.menunggu} rekod lewat menunggu pengesahan`);
   w.innerHTML=`<div class="wel-box">
     <img id="welLogo" src="${S.logo||LOGO_MEMORI||DEF_LOGO}" alt="">
     <div class="wel-salam"><span>${sl.i}</span>${sl.t}</div>
@@ -1960,7 +1990,7 @@ function bootCached(){
 function bootData(d,opt){
   opt=opt||{};
   S.laluan=d.laluan||null; S.skema=d.skema||null; S.versiKod=d.versiKod||''; S.user=d.user; S.set=d.settings||{}; applyAppBg(S.set.AppBgId, S.set.AppOverlay||60); S.logo=d.logo; S.kelas=d.kelas; S.murid=d.murid; S.muridArkib=d.muridArkib||[];
-  S.pengawasSpp=d.pengawasSpp||{}; S.indukPortal=d.indukPortal||null; document.body.classList.toggle('induk-portal',!!S.indukPortal); S.kes=d.kesalahan; S.users=d.users||[]; S.jawatan=d.jawatan||[]; S.tindakanBuka=d.tindakanBuka||0; S.tertunggak=d.tertunggak||0; S.moeisBelum=d.moeisBelum||0; S.tahunArkib=d.tahunArkib||[]; S.akhirTahun=d.akhirTahun||null; S.menunggu=d.menunggu||0; S.kesKerap=d.kesKerap||[];
+  S.pengawasSpp=d.pengawasSpp||{}; S.indukPortal=d.indukPortal||null; document.body.classList.toggle('induk-portal',!!S.indukPortal); S.kes=d.kesalahan; S.users=d.users||[]; S.jawatan=d.jawatan||[]; S.tindakanBuka=d.tindakanBuka||0; S.tertunggak=d.tertunggak||0; S.moeisBelum=d.moeisBelum||0; S.tahunArkib=d.tahunArkib||[]; S.akhirTahun=d.akhirTahun||null; S.menunggu=d.menunggu||0; S.kesKerap=d.kesKerap||[]; S.lewat=d.lewat||{n:Number(S.set.LewatSetiap)||3,sebab:[],kesId:'',menunggu:0};
   document.body.classList.toggle('latihan',!!S.latihan); $('#latBar').classList.toggle('hidden',!S.latihan); renderOffBar(); renderSysBar(); lastAct=Date.now();
   applyBrand(S.set.NamaSekolah,S.set.NamaSistem,S.logo);
   $('#hdUser').textContent=S.user.Nama; $('#hdRole').textContent=jawatanUser(); $('#hdRole').title=roleName(S.user);
@@ -1974,6 +2004,274 @@ function bootData(d,opt){
 }
 
 /* =====================================================================
+   LEWAT HARI INI (17.38) — rekod murid lewat di pintu pagar, pengesahan guru, laporan
+   Setiap N kelewatan "Dikira" (Tetapan → Peraturan, lalai 3) dalam tahun kalendar yang sama dijana oleh pelayan
+   sebagai SATU kesalahan ringan "Lewat ke sekolah". Semua kebenaran disemak di pelayan.
+   ===================================================================== */
+const SEBAB_LEWAT=['Bas lewat','Hujan','Bangun lewat','Masalah kenderaan','Urusan keluarga','Lain-lain'];
+const kesLewatId=()=>(S.lewat&&S.lewat.kesId)||'K_LEWAT';
+const kesManual=()=>(S.kes||[]).filter(k=>k.ID!==kesLewatId());
+const lewatN=()=>Number((S.lewat&&S.lewat.n)||S.set.LewatSetiap||3)||3;
+const lewatRekodOn=()=>isGuru()?can('REKOD'):pcan('P_LEWAT');
+const lewatOn=()=>!isData()&&(lewatRekodOn()||can('SAHKAN')||can('LAPORAN'));
+const katBadge=k=>k==='BERSEBAB'?'<span class="badge b-off">Bersebab</span>':k==='DIKIRA'?'<span class="badge b-Ringan">Dikira</span>':'';
+const lwStatus=x=>x.Status==='SAH'?katBadge(x.Kategori):stBadge(x.Status);
+/** Draf senarai lewat dalam peranti (tidak hilang jika laman dimuat semula). */
+const LD={
+  k:()=>'dm_lewat_'+(S.user?S.user.ID:'')+(S.latihan?'_L':''),
+  get(){ try{ return JSON.parse(LS.get(LD.k())||'[]')||[]; }catch(e){ return []; } },
+  set(L){ LS.set(LD.k(),JSON.stringify(L)); }
+};
+function vLewat(){
+  const tabs=[];
+  if(lewatRekodOn()) tabs.push(['rekod','Rekod Lewat','pen']);
+  if(can('SAHKAN')) tabs.push(['sahkan','Pengesahan','checkc'],['senarai','Senarai','clip']);
+  if(can('LAPORAN')) tabs.push(['laporan','Laporan','chart']);
+  if(!tabs.some(t=>t[0]===S.lewatTab)) S.lewatTab=tabs[0][0];
+  const m=(S.lewat&&S.lewat.menunggu)||0;
+  $('#view').innerHTML=`${tabs.length>1?`<div class="tabs lwTabs">${tabs.map(([k,t,i])=>`<button data-lt="${k}" class="${S.lewatTab===k?'on':''}">${ik(i,1)}${esc(t)}${k==='sahkan'&&m?` <span class="badge b-BELUM">${m}</span>`:''}</button>`).join('')}</div>`:''}<div id="lwBody"></div>`;
+  document.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{ S.lewatTab=b.dataset.lt; vLewat(); });
+  return ({rekod:lwRekod,sahkan:lwSahkan,senarai:lwSenarai,laporan:lwLaporan})[S.lewatTab]();
+}
+function lwSetMenunggu(n){ if(!S.lewat) S.lewat={}; if(n!=null){ S.lewat.menunggu=n; renderNav(); } }
+
+/* ---------- Skrin rekod (pengawas / guru) ---------- */
+async function lwRekod(){
+  const guru=isGuru(), kelasL=S.kelas||[];
+  let draf=LD.get(), kelas=S.lewatKelas||'', terakhir=null, sudah={};
+  $('#lwBody').innerHTML=`
+  <div class="card lw"><h3>${ik('clock',1)}Lewat Hari Ini</h3>
+    <div class="lwMasa"><span id="lwJam">${esc(fmtD(today()))} · ${esc(nowHM())}</span>
+      ${guru?`<label class="lwTrk">Tarikh <input type="date" id="lwTrk" value="${today()}" max="${today()}"></label>`:''}</div>
+    <div class="muted lwNota">Masa sebenar direkod pada saat nama ditekan. ${guru?'':'Rekod akan disemak dan disahkan oleh guru.'}</div>
+    <label for="lwCari">Cari nama <span class="muted">(taip 3–4 huruf)</span></label>
+    <input id="lwCari" class="lwCari" placeholder="Cth: amir" autocomplete="off" inputmode="search">
+    <label>Atau pilih kelas</label>
+    <div class="lwKelas" id="lwKelas">${kelasL.map(k=>`<button data-k="${esc(k)}" class="${k===kelas?'on':''}">${esc(k)}</button>`).join('')}</div>
+    <div class="lwHasil" id="lwHasil"></div>
+    <button class="btn lwFab hidden" id="lwFab">${ik('down',1)}<span></span></button>
+  </div>
+  <div class="card lw" id="lwDrafW"><div class="sp"><h3 style="margin:0">Senarai untuk dihantar (<span id="lwBil">0</span>)</h3><button class="btn sec sm hidden" id="lwUndo">${ik('undo',1)}Buat asal</button></div>
+    <div id="lwDraf"></div>
+    <button class="btn lwHantar" id="lwHantar" disabled>${ik('send',1)}Hantar semua</button>
+    <div class="muted" style="font-size:12px;margin-top:6px">Tiada internet? Senarai disimpan dalam peranti dan dihantar automatik apabila sambungan pulih.</div>
+  </div>
+  ${guru?'':`<div class="card"><h3>${ik('history',1)}Rekod Saya (7 hari)</h3><div id="lwSaya" class="muted">Memuatkan…</div></div>`}`;
+  const jam=setInterval(()=>{ const el=$('#lwJam'); if(!el) return clearInterval(jam); el.textContent=fmtD(today())+' · '+nowHM(); },15000);
+  const trk=()=>guru&&$('#lwTrk')?($('#lwTrk').value||today()):today();
+  const simpan=()=>LD.set(draf);
+  const dalam=no=>draf.some(x=>x.no===no&&x.tarikh===trk());
+  const cariM=()=>{
+    const q=$('#lwCari').value.trim().toLowerCase();
+    let L=[];
+    if(q.length>=3) L=S.murid.filter(m=>m.NamaPenuh.toLowerCase().includes(q)||String(m.NoDaftar).toLowerCase()===q);
+    else if(kelas) L=S.murid.filter(m=>m.Kelas===kelas);
+    L=L.slice().sort((a,b)=>a.NamaPenuh.localeCompare(b.NamaPenuh)).slice(0,80);
+    const nama={}; L.forEach(m=>{ const k=m.NamaPenuh.split(' ').slice(0,2).join(' '); nama[k]=(nama[k]||0)+1; });
+    $('#lwHasil').innerHTML=!q&&!kelas?'':(q.length>0&&q.length<3)?'<div class="muted">Taip sekurang-kurangnya 3 huruf.</div>'
+      :L.length?L.map(m=>{ const d=dalam(m.NoDaftar), s=sudah[m.NoDaftar+'|'+trk()];
+        return `<button class="lwM${d?' on':''}${s?' dah':''}" data-no="${esc(m.NoDaftar)}" ${s?'disabled':''}><b>${esc(m.NamaPenuh)}</b><span>${esc(m.Kelas)}${nama[m.NamaPenuh.split(' ').slice(0,2).join(' ')]>1?' · '+esc(m.NoDaftar):''}</span>${d?`<em>${ik('check',1)}Dalam senarai</em>`:s?`<em>Sudah direkod</em>`:''}</button>`; }).join('')
+      :'<div class="muted">Tiada murid sepadan.</div>';
+    $('#lwHasil').querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>tambah(b.dataset.no));
+  };
+  const tambah=no=>{
+    const m=muridByNo(no); if(!m) return;
+    if(dalam(no)){ draf=draf.filter(x=>!(x.no===no&&x.tarikh===trk())); terakhir=null; }
+    else{ const it={no,nama:m.NamaPenuh,kelas:m.Kelas,tarikh:trk(),masa:nowHM(),sebab:'',kategori:'DIKIRA'}; draf.unshift(it); terakhir=it; if(navigator.vibrate) try{ navigator.vibrate(30); }catch(e){} }
+    simpan(); lukis(); cariM();
+  };
+  const lukis=()=>{
+    $('#lwBil').textContent=draf.length; $('#lwHantar').disabled=!draf.length;
+    $('#lwFab').classList.toggle('hidden',!draf.length); $('#lwFab').querySelector('span').textContent=`${draf.length} murid dalam senarai — semak & hantar`;
+    $('#lwHantar').innerHTML=`${ik('send',1)}Hantar semua${draf.length?' ('+draf.length+')':''}`;
+    $('#lwUndo').classList.toggle('hidden',!terakhir); if(terakhir) $('#lwUndo').innerHTML=`${ik('undo',1)}Buat asal: ${esc(terakhir.nama.split(' ').slice(0,2).join(' '))}`;
+    $('#lwDraf').innerHTML=draf.length?draf.map((x,i)=>`<div class="lwI">
+      <div class="lwIm"><b>${esc(x.nama)}</b><span>${esc(x.kelas)} · ${x.tarikh!==today()?esc(fmtD(x.tarikh))+' ':''}${esc(x.masa)}</span></div>
+      <select data-sb="${i}" aria-label="Sebab lewat"><option value="">Sebab (pilihan)</option>${SEBAB_LEWAT.map(s=>`<option ${x.sebab===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
+      ${guru?`<select data-kt="${i}" aria-label="Kategori"><option value="DIKIRA">Dikira</option><option value="BERSEBAB" ${x.kategori==='BERSEBAB'?'selected':''}>Bersebab</option></select>`:''}
+      <button class="btn red lwX" data-x="${i}" aria-label="Buang">${ik('x')}</button></div>`).join('')
+      :'<div class="muted">Tekan nama murid untuk menambah ke senarai.</div>';
+    $('#lwDraf').querySelectorAll('[data-sb]').forEach(s=>s.onchange=()=>{ draf[+s.dataset.sb].sebab=s.value; simpan(); });
+    $('#lwDraf').querySelectorAll('[data-kt]').forEach(s=>s.onchange=()=>{ draf[+s.dataset.kt].kategori=s.value; simpan(); });
+    $('#lwDraf').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{ draf.splice(+b.dataset.x,1); terakhir=null; simpan(); lukis(); cariM(); });
+  };
+  $('#lwUndo').onclick=()=>{ if(!terakhir) return; draf=draf.filter(x=>x!==terakhir); terakhir=null; simpan(); lukis(); cariM(); };
+  $('#lwCari').oninput=cariM;
+  $('#lwFab').onclick=()=>$('#lwDrafW').scrollIntoView({behavior:'smooth',block:'start'});
+  if($('#lwTrk')) $('#lwTrk').onchange=cariM;
+  $('#lwKelas').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ kelas=kelas===b.dataset.k?'':b.dataset.k; S.lewatKelas=kelas; $('#lwCari').value='';
+    $('#lwKelas').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x.dataset.k===kelas)); cariM(); });
+  $('#lwHantar').onclick=async()=>{
+    if(!draf.length) return;
+    const items=draf.map(x=>({no:x.no,tarikh:x.tarikh,masa:x.masa,sebab:x.sebab,kategori:guru?x.kategori:undefined}));
+    $('#lwHantar').disabled=true;
+    try{
+      const h=await HR.hantar({items},'rekodLewat');
+      draf=[]; terakhir=null; simpan(); lukis();
+      if(h.jenis==='peranti'){ toast(`${items.length} rekod lewat disimpan dalam peranti. Akan dihantar apabila sambungan pulih.`,'ok'); }
+      else lwKeputusan(h.res);
+      if(guru && h.res && h.res.kesalahanBaru) setOpenCount(S.tindakanBuka);
+      muatSaya();
+    }catch(e){ toast(e.message,'err'); $('#lwHantar').disabled=false; }
+  };
+  const muatSaya=async()=>{
+    try{
+      if(guru){ const r=await api('senaraiLewat',{dari:trk(),hingga:trk()}); sudah={}; r.rekod.forEach(x=>{ if(x.Status!=='DITOLAK') sudah[x.NoDaftar+'|'+x.Tarikh]=1; }); cariM(); return; }
+      const r=await api('senaraiLewat',{}); if(!$('#lwSaya')) return;
+      sudah={}; r.rekod.forEach(x=>{ if(x.Status!=='DITOLAK') sudah[x.NoDaftar+'|'+x.Tarikh]=1; });
+      $('#lwSaya').innerHTML=r.rekod.length?`<div class="tw"><table class="tbl"><thead><tr><th>Murid</th><th>Status</th></tr></thead><tbody>${r.rekod.map(x=>`<tr><td><b>${esc(x.NamaPenuh)}</b><div class="muted">${esc(x.Kelas)} · ${fmtD(x.Tarikh)} ${esc(x.Masa)}${x.Sebab?' · '+esc(x.Sebab):''}</div></td><td>${x.Status==='SAH'?'<span class="badge b-SELESAI">Disemak</span>':stBadge(x.Status)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="muted">Belum ada rekod.</div>';
+      cariM();
+    }catch(e){ if($('#lwSaya')) $('#lwSaya').innerHTML=`<div class="muted">${e.offline?'Luar talian — senarai tidak dapat dimuatkan.':esc(e.message)}</div>`; }
+  };
+  lukis(); cariM(); muatSaya();
+  setTimeout(()=>{ const c=$('#lwCari'); if(c&&!('ontouchstart' in window)) c.focus(); },50);
+}
+/** Paparan keputusan penghantaran (disimpan / pendua / ralat). */
+function lwKeputusan(r){
+  if(!r) return;
+  const pd=r.pendua||[], ra=r.ralat||[];
+  if(!pd.length&&!ra.length){ toast(`${r.disimpan} rekod lewat dihantar.`+(r.kesalahanBaru?` ${r.kesalahanBaru} kesalahan "Lewat ke sekolah" dijana.`:''),'ok'); return; }
+  modal('Keputusan Penghantaran',`<p><b>${r.disimpan}</b> rekod disimpan.${r.kesalahanBaru?` ${r.kesalahanBaru} kesalahan "Lewat ke sekolah" dijana.`:''}</p>
+    ${pd.length?`<div class="info warn" style="margin-top:8px"><b>${pd.length} murid sudah direkod lewat hari ini</b> (mungkin oleh peranti lain) — tidak disimpan semula:<ul style="margin:6px 0 0 18px">${pd.map(x=>`<li>${esc(x.nama)} (${esc(x.kelas)}) · ${esc(x.masa)}${x.oleh?' · '+esc(x.oleh):''}</li>`).join('')}</ul></div>`:''}
+    ${ra.length?`<div class="info" style="margin-top:8px;border-color:var(--ralat);color:var(--ralat)"><b>${ra.length} tidak disimpan:</b><ul style="margin:6px 0 0 18px">${ra.map(x=>`<li>${esc(x.nama||x.no)}: ${esc(x.sebab)}</li>`).join('')}</ul></div>`:''}`,[{t:'OK'}]);
+}
+
+/* ---------- Pengesahan guru ---------- */
+async function lwSahkan(){
+  $('#lwBody').innerHTML=`<div class="card"><h3>${ik('checkc',1)}Pengesahan Rekod Lewat</h3>
+    <div class="info">Rekod pengawas berstatus <b>Menunggu</b> dan tidak dikira sehingga disahkan. Pilih <b>Dikira</b> atau <b>Bersebab</b> (disimpan tetapi tidak dikira) bagi setiap murid.
+    Setiap <b>${lewatN()}</b> kelewatan Dikira dalam tahun yang sama menjadi satu kesalahan ringan <b>Lewat ke sekolah</b>.</div>
+    <div class="toolbar" style="margin-top:10px"><button class="btn grn" id="lsSemua" disabled>${ik('check',1)}Sahkan semua</button><button class="btn" id="lsPilih" disabled>Sahkan terpilih (0)</button><button class="btn red" id="lsTolak" disabled>${ik('x',1)}Tolak terpilih (0)</button></div>
+    <div class="tw" id="lsTbl"><div class="muted">Memuatkan…</div></div></div>`;
+  try{
+    const r=await api('senaraiLewat',{status:'MENUNGGU'}); if(!$('#lsTbl')) return;
+    const L=r.rekod; lwSetMenunggu(L.length);
+    const kat={}; L.forEach(x=>kat[x.ID]='DIKIRA');
+    $('#lsTbl').innerHTML=L.length?`<table class="tbl"><thead><tr><th><input type="checkbox" id="lsAll" aria-label="Pilih semua"></th><th>Tarikh</th><th>Murid</th><th>Sebab</th><th>Direkod oleh</th><th>Kategori</th></tr></thead><tbody>
+      ${L.map(x=>`<tr><td><input type="checkbox" class="lsC" value="${esc(x.ID)}"></td><td class="nowrap">${fmtD(x.Tarikh)}<div class="muted">${esc(x.Masa)}</div></td>
+        <td><b>${esc(x.NamaPenuh)}</b><div class="muted">${esc(x.Kelas)} · ${esc(x.NoDaftar)}</div></td><td>${esc(x.Sebab||'-')}${x.Catatan?`<div class="muted"><i>${esc(x.Catatan)}</i></div>`:''}</td><td>${esc(x.DirekodOleh)}</td>
+        <td><div class="lwSeg" data-id="${esc(x.ID)}"><button data-v="DIKIRA" class="on">Dikira</button><button data-v="BERSEBAB">Bersebab</button></div></td></tr>`).join('')}</tbody></table>`
+      :'<div class="muted">'+ik('checkc',1)+'Tiada rekod lewat menunggu pengesahan.</div>';
+    $('#lsTbl').querySelectorAll('.lwSeg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ kat[g.dataset.id]=b.dataset.v; g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); }));
+    const sel=()=>[...document.querySelectorAll('.lsC:checked')].map(c=>c.value);
+    const upd=()=>{ const n=sel().length; $('#lsPilih').disabled=$('#lsTolak').disabled=!n; $('#lsSemua').disabled=!L.length; $('#lsPilih').textContent=`Sahkan terpilih (${n})`; $('#lsTolak').innerHTML=`${ik('x',1)}Tolak terpilih (${n})`; };
+    if($('#lsAll')) $('#lsAll').onchange=e=>{ document.querySelectorAll('.lsC').forEach(c=>c.checked=e.target.checked); upd(); };
+    document.querySelectorAll('.lsC').forEach(c=>c.onchange=upd); upd();
+    const sahkan=async ids=>{
+      const k={}; ids.forEach(id=>k[id]=kat[id]);
+      const b=ids.filter(id=>k[id]==='BERSEBAB').length;
+      if(!await ask(`Sahkan ${ids.length} rekod lewat? ${ids.length-b} Dikira, ${b} Bersebab.`,'Sahkan','grn')) return;
+      try{ const x=await api('sahkanLewat',{IDs:ids,keputusan:'SAH',kategori:k}); lwSetMenunggu(x.menunggu);
+        toast(`${x.dikemaskini} rekod lewat disahkan.`+(x.kesalahanBaru?` ${x.kesalahanBaru} kesalahan "Lewat ke sekolah" dijana.`:''),'ok'); lwSahkan(); }
+      catch(e){ toast(e.message,'err'); }
+    };
+    $('#lsSemua').onclick=()=>sahkan(L.map(x=>x.ID));
+    $('#lsPilih').onclick=()=>sahkan(sel());
+    $('#lsTolak').onclick=()=>{ const ids=sel(); modal('Tolak Rekod Lewat',`<p>${ids.length} rekod akan ditolak dan tidak dikira.</p><label for="lsSb">Sebab ditolak</label><textarea id="lsSb" placeholder="Cth: Salah murid / murid tidak lewat"></textarea>`,[
+      {t:'Batal',cls:'sec'},{t:'Tolak',cls:'red',fn:async()=>{ const x=await api('sahkanLewat',{IDs:ids,keputusan:'DITOLAK',sebab:$('#lsSb').value}); lwSetMenunggu(x.menunggu); toast(`${x.dikemaskini} rekod ditolak.`,'ok'); lwSahkan(); }}]); };
+  }catch(e){ if($('#lsTbl')) $('#lsTbl').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+}
+
+/* ---------- Senarai (guru: ubah / tolak / padam) ---------- */
+async function lwSenarai(){
+  const f=S.lewatF||(S.lewatF={dari:today().slice(0,8)+'01',hingga:today(),kelas:'',status:''});
+  $('#lwBody').innerHTML=`<div class="card"><h3>${ik('clip',1)}Senarai Rekod Lewat</h3>
+    <div class="row">
+      <div><label for="lfD">Dari</label><input type="date" id="lfD" value="${esc(f.dari)}"></div>
+      <div><label for="lfH">Hingga</label><input type="date" id="lfH" value="${esc(f.hingga)}"></div>
+      <div><label for="lfK">Kelas</label><select id="lfK">${optKelas(f.kelas,'Semua kelas')}</select></div>
+      <div><label for="lfS">Status</label><select id="lfS"><option value="">Semua</option><option value="MENUNGGU" ${f.status==='MENUNGGU'?'selected':''}>Menunggu</option><option value="SAH" ${f.status==='SAH'?'selected':''}>Disahkan</option><option value="DITOLAK" ${f.status==='DITOLAK'?'selected':''}>Ditolak</option></select></div>
+      <button class="btn" id="lfGo" style="flex:0 0 auto;align-self:flex-end">${ik('search',1)}Cari</button></div>
+    <div class="muted" style="margin-top:6px">Mengubah tarikh, masa atau kategori, menolak atau memadam rekod yang telah menjadi sebahagian kesalahan "Lewat ke sekolah" akan mengira semula kesalahan itu secara automatik (kecuali jika kesalahan telah dimasukkan dalam MOEIS).</div></div>
+  <div class="card"><div class="tw" id="lfTbl"><div class="muted">Memuatkan…</div></div></div>`;
+  $('#lfGo').onclick=()=>{ Object.assign(f,{dari:$('#lfD').value,hingga:$('#lfH').value,kelas:$('#lfK').value,status:$('#lfS').value}); lwSenarai(); };
+  try{
+    const r=await api('senaraiLewat',{dari:f.dari,hingga:f.hingga,kelas:f.kelas,status:f.status}); if(!$('#lfTbl')) return;
+    const L=r.rekod;
+    $('#lfTbl').innerHTML=L.length?`<div class="muted" style="margin-bottom:6px">${L.length} rekod${L.length>=1500?' (1500 terkini dipaparkan)':''}</div><table class="tbl"><thead><tr><th>Tarikh</th><th>Murid</th><th>Sebab</th><th>Status</th><th>Kesalahan</th><th></th></tr></thead><tbody>
+      ${L.map(x=>`<tr><td class="nowrap">${fmtD(x.Tarikh)}<div class="muted">${esc(x.Masa)}</div></td><td><a href="#" data-pr="${esc(x.NoDaftar)}"><b>${esc(x.NamaPenuh)}</b></a><div class="muted">${esc(x.Kelas)} · ${esc(x.DirekodOleh)}</div></td>
+        <td>${esc(x.Sebab||'-')}${x.Catatan?`<div class="muted"><i>${esc(x.Catatan)}</i></div>`:''}</td><td>${lwStatus(x)}${x.DisahkanOleh&&x.Status!=='MENUNGGU'?`<div class="muted">${esc(x.DisahkanOleh)}</div>`:''}</td>
+        <td>${x.RekodID?`<span class="badge b-Ringan">Dijana</span>${x.Moeis==='SUDAH'?' <span class="badge b-SELESAI">MOEIS</span>':''}`:'<span class="muted">—</span>'}</td>
+        <td class="nowrap"><button class="btn sec sm" data-ub="${esc(x.ID)}" title="Ubah">${ik('pen')}</button> <button class="btn red sm" data-pd="${esc(x.ID)}" title="Padam">${ik('trash')}</button></td></tr>`).join('')}</tbody></table>`
+      :'<div class="muted">Tiada rekod lewat dalam tempoh ini.</div>';
+    $('#lfTbl').querySelectorAll('[data-pr]').forEach(a=>a.onclick=e=>{ e.preventDefault(); showProfil(a.dataset.pr); });
+    const amaran=x=>{ const a=[].concat(x.amaran||[]).filter(Boolean); if(a.length) modal('Perhatian: Kesalahan Dalam MOEIS',`<div class="info warn">${a.map(esc).join('<br><br>')}</div>`,[{t:'Faham'}]); };
+    $('#lfTbl').querySelectorAll('[data-ub]').forEach(b=>b.onclick=()=>{
+      const x=L.find(y=>y.ID===b.dataset.ub); if(!x) return;
+      modal('Ubah Rekod Lewat — '+x.NamaPenuh,`
+        <div class="row"><div><label for="leT">Tarikh</label><input type="date" id="leT" value="${esc(x.Tarikh)}" max="${today()}"></div><div><label for="leM">Masa</label><input type="time" id="leM" value="${esc(x.Masa)}"></div></div>
+        <label for="leS">Sebab</label><select id="leS"><option value="">(tiada)</option>${SEBAB_LEWAT.map(s=>`<option ${x.Sebab===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
+        ${x.Status==='SAH'?`<label for="leK">Kategori</label><select id="leK"><option value="DIKIRA">Dikira</option><option value="BERSEBAB" ${x.Kategori==='BERSEBAB'?'selected':''}>Bersebab (tidak dikira)</option></select>`:''}
+        <label for="leC">Catatan</label><textarea id="leC" maxlength="200">${esc(x.Catatan||'')}</textarea>
+        ${x.Status!=='DITOLAK'?`<label style="margin-top:10px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="leX"> Tolak rekod ini</label><input id="leXs" class="hidden" placeholder="Sebab ditolak" style="margin-top:6px">`:''}`,
+        [{t:'Batal',cls:'sec'},{t:'Simpan',fn:async()=>{
+          const d={ID:x.ID,tarikh:$('#leT').value,masa:$('#leM').value,sebab:$('#leS').value,catatan:$('#leC').value};
+          if($('#leK')) d.kategori=$('#leK').value;
+          if($('#leX')&&$('#leX').checked){ d.tolak=true; d.sebabTolak=$('#leXs').value; }
+          const y=await api('editLewat',d); toast(y.berubah?'Rekod lewat dikemas kini.':'Tiada perubahan.','ok'); lwSenarai(); amaran(y); }}]);
+      if($('#leX')) $('#leX').onchange=()=>$('#leXs').classList.toggle('hidden',!$('#leX').checked);
+    });
+    $('#lfTbl').querySelectorAll('[data-pd]').forEach(b=>b.onclick=async()=>{
+      const x=L.find(y=>y.ID===b.dataset.pd); if(!x) return;
+      if(!await ask(`Padam rekod lewat ${x.NamaPenuh} (${fmtD(x.Tarikh)})?${x.RekodID?' Kesalahan "Lewat ke sekolah" berkaitan akan dikira semula.':''}`,'Padam','red')) return;
+      try{ const y=await api('padamLewat',{IDs:[x.ID]}); toast('Rekod lewat dipadam.','ok'); lwSenarai(); amaran(y); }catch(e){ toast(e.message,'err'); }
+    });
+  }catch(e){ if($('#lfTbl')) $('#lfTbl').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+}
+
+/* ---------- Laporan ---------- */
+function lwBar(L){
+  const mx=Math.max(1,...L.map(x=>x.n));
+  return L.length?`<div class="lwBar">${L.map(x=>`<div class="lwBr"><span class="lwBl">${esc(x.nama)}</span><span class="lwBt"><i style="width:${Math.round(x.n/mx*100)}%"></i></span><b>${x.n}</b></div>`).join('')}</div>`:'<div class="muted">Tiada data.</div>';
+}
+async function lwLaporan(){
+  const f=S.lewatR||(S.lewatR={tarikh:today(),dari:today().slice(0,8)+'01',hingga:today(),kelas:''});
+  $('#lwBody').innerHTML=`<div class="card"><h3>${ik('chart',1)}Laporan Lewat Hari Ini</h3>
+    <div class="row">
+      <div><label for="lrT">Senarai harian bagi</label><input type="date" id="lrT" value="${esc(f.tarikh)}" max="${today()}"></div>
+      <div><label for="lrD">Tempoh: dari</label><input type="date" id="lrD" value="${esc(f.dari)}"></div>
+      <div><label for="lrH">hingga</label><input type="date" id="lrH" value="${esc(f.hingga)}"></div>
+      <div><label for="lrK">Kelas</label><select id="lrK">${optKelas(f.kelas,'Semua kelas')}</select></div>
+      <button class="btn" id="lrGo" style="flex:0 0 auto;align-self:flex-end">${ik('search',1)}Jana</button></div></div>
+  <div id="lrOut"><div class="card muted">Memuatkan…</div></div>`;
+  $('#lrGo').onclick=()=>{ Object.assign(f,{tarikh:$('#lrT').value||today(),dari:$('#lrD').value,hingga:$('#lrH').value,kelas:$('#lrK').value}); lwLaporan(); };
+  try{
+    const d=await api('laporanLewat',f); if(!$('#lrOut')) return;
+    const kls={}; d.harian.forEach(x=>(kls[x.Kelas]=kls[x.Kelas]||[]).push(x));
+    const tHarian=()=>Object.keys(kls).sort().map(k=>`<h4 style="margin:12px 0 4px">${esc(k)} (${kls[k].length})</h4><table class="tbl pd-tbl"><thead><tr><th class="c" style="width:6%">Bil</th><th>Nama murid</th><th style="width:12%">Masa</th><th style="width:22%">Sebab</th><th style="width:16%">Status</th></tr></thead><tbody>
+      ${kls[k].map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.NamaPenuh)}</td><td>${esc(x.Masa)}</td><td>${esc(x.Sebab||'-')}</td><td>${x.Status==='MENUNGGU'?'Menunggu':x.Kategori==='BERSEBAB'?'Bersebab':'Dikira'}</td></tr>`).join('')}</tbody></table>`).join('');
+    const tHampir=()=>`<table class="tbl pd-tbl"><thead><tr><th class="c" style="width:6%">Bil</th><th>Nama murid</th><th style="width:16%">Kelas</th><th style="width:16%">Dikira tahun ini</th><th style="width:16%">Lewat terakhir</th></tr></thead><tbody>
+      ${d.hampir.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.NamaPenuh)}</td><td>${esc(x.Kelas)}</td><td class="c">${x.dikira}</td><td>${fmtD(x.terakhir)}</td></tr>`).join('')}</tbody></table>`;
+    $('#lrOut').innerHTML=`
+    <div class="grid g6" style="margin-bottom:12px">${stat('Lewat pada '+fmtD(d.tarikh),d.harian.length)}${stat('Lewat disahkan dalam tempoh',d.jumlah)}${stat('Satu lagi lewat = kesalahan',d.hampir.length,'amber')}${stat('Menunggu pengesahan',d.menunggu)}</div>
+    <div class="card"><div class="sp"><h3 style="margin:0">${ik('cal',1)}Senarai Lewat ${esc(fmtD(d.tarikh))} Mengikut Kelas</h3><button class="btn sec sm" id="lrP1">${ik('printer',1)}Cetak</button></div>
+      ${d.harian.length?tHarian():'<div class="muted" style="margin-top:8px">Tiada murid lewat pada tarikh ini.</div>'}</div>
+    <div class="card"><div class="sp"><h3 style="margin:0">${ik('alert',1)}Satu Lagi Kelewatan Menjadi Kesalahan</h3>${d.hampir.length?`<button class="btn sec sm" id="lrP2">${ik('printer',1)}Cetak</button>`:''}</div>
+      <div class="muted" style="margin:4px 0 8px">Murid dengan baki ${d.n-1} kelewatan Dikira tahun ini. Guru kelas boleh membantu lebih awal sebelum kesalahan direkod.</div>
+      ${d.hampir.length?tHampir():'<div class="muted">Tiada murid.</div>'}</div>
+    <div class="card"><h3>${ik('users',1)}Paling Kerap Lewat (${esc(fmtD(d.dari))} – ${esc(fmtD(d.hingga))})</h3>
+      ${d.kerap.length?`<div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Murid</th><th>Kelas</th><th class="right">Jumlah</th><th class="right">Dikira</th><th class="right">Bersebab</th></tr></thead><tbody>${d.kerap.map((x,i)=>`<tr><td>${i+1}</td><td><a href="#" data-pr="${esc(x.NoDaftar)}">${esc(x.NamaPenuh)}</a></td><td>${esc(x.Kelas)}</td><td class="right"><b>${x.jumlah}</b></td><td class="right">${x.dikira}</td><td class="right">${x.bersebab}</td></tr>`).join('')}</tbody></table></div>`:'<div class="muted">Tiada rekod lewat disahkan dalam tempoh ini.</div>'}</div>
+    <div class="grid g3">
+      <div class="card"><h3>${ik('cal',1)}Mengikut Hari</h3>${lwBar(d.ikutHari.filter(x=>x.n||!['Sabtu','Ahad'].includes(x.nama)))}</div>
+      <div class="card"><h3>${ik('building',1)}Mengikut Kelas</h3>${lwBar(d.ikutKelas)}</div>
+      <div class="card"><h3>${ik('clip',1)}Mengikut Sebab</h3>${lwBar(d.ikutSebab)}</div></div>
+    ${d.ikutTarikh.length>1?`<div class="card"><h3>${ik('trend',1)}Trend Harian</h3>${lwBar(d.ikutTarikh.map(x=>({nama:fmtD(x.nama),n:x.n})))}</div>`:''}`;
+    $('#lrOut').querySelectorAll('[data-pr]').forEach(a=>a.onclick=e=>{ e.preventDefault(); showProfil(a.dataset.pr); });
+    if($('#lrP1')) $('#lrP1').onclick=()=>printDoc({tajuk:'Senarai Murid Lewat',sub:fmtD(d.tarikh),meta:[['Tarikh',fmtD(d.tarikh)],['Kelas',d.kelas||'Semua kelas'],['Jumlah',d.harian.length]],badan:d.harian.length?tHarian():'<p>Tiada murid lewat.</p>',bil:d.harian.length});
+    if($('#lrP2')) $('#lrP2').onclick=()=>printDoc({tajuk:'Murid Hampir Menerima Kesalahan Lewat',sub:'Baki '+(d.n-1)+' kelewatan Dikira · Tahun '+d.tarikh.slice(0,4),meta:[['Kelas',d.kelas||'Semua kelas'],['Jumlah murid',d.hampir.length]],badan:tHampir(),bil:d.hampir.length});
+  }catch(e){ if($('#lrOut')) $('#lrOut').innerHTML=`<div class="card err">${esc(e.message)}</div>`; }
+}
+/** Kad Lewat dalam profil murid (guru). */
+function lwProfilHtml(p){
+  if(!p) return '';
+  return `<div class="card"><h3>${ik('clock',1)}Lewat Hari Ini</h3>
+    <div class="grid g6" style="margin-bottom:10px">${stat('Lewat tahun '+p.tahun,p.jumlahTahun)}${stat('Dikira',p.dikira)}${stat('Baki semasa',p.baki+' / '+p.n,p.baki===p.n-1&&p.n>1?'amber':'')}${stat('Kesalahan dijana',p.kesalahan)}</div>
+    <div class="muted" style="margin-bottom:8px">${p.n>1?`${p.lagi} lagi kelewatan Dikira tahun ini akan menjadi kesalahan "Lewat ke sekolah".`:'Setiap kelewatan Dikira menjadi kesalahan.'}${p.menunggu?` ${p.menunggu} rekod menunggu pengesahan.`:''} Baki tidak dibawa ke tahun baharu.</div>
+    ${p.rekod.length?`<details ${p.rekod.length<=8?'open':''}><summary style="cursor:pointer" class="muted">Sejarah kelewatan (${p.rekod.length})</summary><div class="tw" style="margin-top:6px"><table class="tbl"><thead><tr><th>Tarikh</th><th>Sebab</th><th>Status</th><th>Direkod oleh</th></tr></thead><tbody>
+      ${p.rekod.map(x=>`<tr><td class="nowrap">${fmtD(x.Tarikh)} <span class="muted">${esc(x.Masa)}</span>${x.Arkib?' <span class="badge b-arkib">Arkib</span>':''}</td><td>${esc(x.Sebab||'-')}</td><td>${lwStatus(x)}${x.RekodID?' <span class="badge b-Ringan" title="Sebahagian kesalahan Lewat ke sekolah">Dijana</span>':''}</td><td>${esc(x.DirekodOleh)}</td></tr>`).join('')}</tbody></table></div></details>`:'<div class="muted">Tiada rekod lewat.</div>'}</div>`;
+}
+
+/* =====================================================================
    NAVIGASI
    ===================================================================== */
 const sahOn = () => can('SAHKAN') && (S.set.PengesahanPengawas!=='TIDAK' || S.menunggu>0);
@@ -1981,6 +2279,7 @@ function navItems(){
   if(isData()) return [['murid','Murid','grad'],['kelas','Kelas','tag'],['akaun','Akaun','key']];
   const it=[['dashboard','Utama','chart']];
   if(isGuru() ? can('REKOD') : pcan('P_REKOD')) it.push(['rekod','Rekod','pen']);
+  if(lewatOn()) it.push(['lewat','Lewat','clock']);
   it.push(['senarai','Senarai','clip'],['profil','Profil','user']);
   if(sahOn()) it.push(['sahkan','Sahkan','checkc']);
   if(can('TINDAKAN')) it.push(['tindakan','Tindakan','bell']);
@@ -1992,7 +2291,7 @@ function navItems(){
   return it;
 }
 function renderNav(){
-  $('#nav').innerHTML = navItems().map(([k,t,ikon])=>{ return `<button data-v="${k}" class="${S.view===k?'on':''}" title="${esc(t)}"><span class="ni">${ik(ikon)}</span><span class="nl">${esc(t)}</span>${k==='tindakan'&&S.tindakanBuka?`<span class="dot">${S.tindakanBuka}</span>`:''}${k==='moeis'&&S.moeisBelum?`<span class="dot">${S.moeisBelum}</span>`:''}${k==='sahkan'&&S.menunggu?`<span class="dot">${S.menunggu}</span>`:''}</button>`; }).join('');
+  $('#nav').innerHTML = navItems().map(([k,t,ikon])=>{ return `<button data-v="${k}" class="${S.view===k?'on':''}" title="${esc(t)}"><span class="ni">${ik(ikon)}</span><span class="nl">${esc(t)}</span>${k==='tindakan'&&S.tindakanBuka?`<span class="dot">${S.tindakanBuka}</span>`:''}${k==='moeis'&&S.moeisBelum?`<span class="dot">${S.moeisBelum}</span>`:''}${k==='sahkan'&&S.menunggu?`<span class="dot">${S.menunggu}</span>`:''}${k==='lewat'&&S.lewat&&S.lewat.menunggu&&can('SAHKAN')?`<span class="dot">${S.lewat.menunggu}</span>`:''}</button>`; }).join('');
   $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 }
 function setOpenCount(n){ S.tindakanBuka=n; renderNav(); }
@@ -2015,7 +2314,7 @@ async function go(v, niat){
   if(!navItems().some(x=>x[0]===v)) v=navItems()[0][0];
   S.niat=niat?Object.assign({halaman:v},niat):null;
   S.view=v; hideDataBaru(); renderNav(); window.scrollTo(0,0);
-  const fn={dashboard:vDashboard,rekod:vRekod,senarai:vSenarai,profil:vProfil,tindakan:vTindakan,moeis:vMoeis,sahkan:vSahkan,laporan:vLaporan,tetapan:vTetapan,akaun:vAkaun,arkib:vArkib,
+  const fn={dashboard:vDashboard,rekod:vRekod,senarai:vSenarai,profil:vProfil,tindakan:vTindakan,moeis:vMoeis,sahkan:vSahkan,lewat:vLewat,laporan:vLaporan,tetapan:vTetapan,akaun:vAkaun,arkib:vArkib,
     murid:()=>{ $('#view').innerHTML='<div id="tBody"></div>'; tMurid(); }, kelas:()=>{ $('#view').innerHTML='<div id="tBody"></div>'; tKelas(); }}[v];
   try{ await fn(); }
   catch(e){
@@ -2099,7 +2398,7 @@ function renderDashboard(d){
    ===================================================================== */
 function kesGroups(){
   const g=new Map();
-  S.kes.filter(k=>k.Aktif!=='TIDAK').forEach(k=>{ if(!g.has(k.Kesalahan)) g.set(k.Kesalahan,[]); g.get(k.Kesalahan).push(k); });
+  kesManual().filter(k=>k.Aktif!=='TIDAK').forEach(k=>{ if(!g.has(k.Kesalahan)) g.set(k.Kesalahan,[]); g.get(k.Kesalahan).push(k); });
   return g;
 }
 function vRekod(){
@@ -2123,7 +2422,7 @@ function vRekod(){
     <label>Murid dipilih (<span id="rBil">0</span>)</label>
     <div class="chips" id="rChips"></div>
     <div class="row">
-      <div style="flex-basis:100%">${(S.kesKerap||[]).length?`<label>Kesalahan kerap <span class="muted">(pilih pantas)</span></label><div class="qk" id="rQuick">${S.kesKerap.map(id=>S.kes.find(k=>k.ID===id&&k.Aktif!=='TIDAK')).filter(Boolean).map(k=>`<button data-k="${esc(k.ID)}">${esc(kesLabel(k))}</button>`).join('')}</div>`:''}</div>
+      <div style="flex-basis:100%">${(S.kesKerap||[]).length?`<label>Kesalahan kerap <span class="muted">(pilih pantas)</span></label><div class="qk" id="rQuick">${S.kesKerap.map(id=>kesManual().find(k=>k.ID===id&&k.Aktif!=='TIDAK')).filter(Boolean).map(k=>`<button data-k="${esc(k.ID)}">${esc(kesLabel(k))}</button>`).join('')}</div>`:''}</div>
       <div><label for="rKes">Kesalahan</label><select id="rKes"><option value="">— Pilih kesalahan —</option>${[...g.keys()].map(k=>`<option>${esc(k)}</option>`).join('')}</select></div>
       <div id="rSubW" class="hidden"><label for="rSub">Butiran</label><select id="rSub"></select></div>
     </div>
@@ -2513,7 +2812,7 @@ async function showHistory(id){
 }
 function editRecord(r, after){
   if(!r) return;
-  const opts=S.kes.filter(k=>k.Aktif!=='TIDAK'||k.ID===r.KesalahanID)
+  const opts=S.kes.filter(k=>(k.Aktif!=='TIDAK'&&k.ID!==kesLewatId())||k.ID===r.KesalahanID)
     .map(k=>`<option value="${esc(k.ID)}" ${k.ID===r.KesalahanID?'selected':''}>${esc(kesLabel(k))}${k.Aktif==='TIDAK'?' (tidak aktif)':''}</option>`).join('');
   const kesAda=S.kes.some(k=>k.ID===r.KesalahanID);
   modal('Edit Rekod',`
@@ -2639,7 +2938,7 @@ async function showProfil(no){
   if(!wasOpen || !out.innerHTML) out.innerHTML='<div class="card muted">Memuatkan profil…</div>';
   const keepTop=wasOpen?out.parentElement.scrollTop:0;
   try{
-    const [st,lr,mo]=await Promise.all([api('studentStatus',{noDaftarList:[no]}), api('listRecords',{noDaftar:no}), isGuru()?api('listMoeis',{noDaftar:no}):Promise.resolve({list:[]})]);
+    const [st,lr,mo,lwp]=await Promise.all([api('studentStatus',{noDaftarList:[no]}), api('listRecords',{noDaftar:no}), isGuru()?api('listMoeis',{noDaftar:no}):Promise.resolve({list:[]}), isGuru()?api('lewatMurid',{noDaftar:no}).catch(()=>null):Promise.resolve(null)]);
     if(my!==profSeq || !profOpen()) return;   // panel ditutup / murid lain dibuka
     const c=st[no].count;
     out.innerHTML = `
@@ -2655,6 +2954,7 @@ async function showProfil(no){
     ${lr.records.some(r=>(!r.Status||r.Status==='SAH')&&r.Bilangan)?`<div class="card"><h3>${ik('trend',1)}Garis Masa Kesalahan</h3><div class="tl-svg">${timelineSvg(lr.records)}</div>${timelineStats(lr.records)}</div>`:''}
     <div class="card"><h3>Sejarah Kesalahan</h3>${ownOnly()?'<div class="info" style="margin-bottom:10px">Hanya rekod yang dimasukkan oleh akaun anda dipaparkan.</div>':''}
       <div class="tw" id="pTbl">${recTable(lr.records, can('EDIT'))}</div></div>
+    ${lwProfilHtml(lwp)}
     ${isGuru()?`<div class="card"><h3>${ik('folder',1)}Kemasukan MOEIS</h3><div class="muted" style="margin-bottom:8px">Setiap ${esc(S.set.MoeisSetiap||3)} ${S.set.MoeisSkop==='SEMUA'?'rekod kesalahan':'rekod kesalahan ringan'} perlu dimasukkan ke dalam sistem MOEIS.</div>
       ${mo.list.length?`<div class="tw"><table class="tbl"><thead><tr><th>Kumpulan rekod</th><th>Status</th><th>Dimasukkan oleh</th><th></th></tr></thead><tbody>
       ${mo.list.map(x=>`<tr><td>${esc(x.Julat)}<div class="muted">${esc(x.TarikhRekod.split(' – ').map(fmtD).join(' – '))}</div></td><td>${mBadge(x.Status)}</td><td>${x.Status==='SUDAH'?esc(x.DimasukkanOleh)+`<div class="muted">${fmtD(x.TarikhMasuk)}</div>`:'<span class="muted">—</span>'}</td><td class="right">${can('MOEIS')?'':'<span class="muted">—</span>'}<button class="btn sm ${can('MOEIS')?'':'hidden'}" data-mo=""${esc(x.ID)}">Kemas kini</button></td></tr>`).join('')}
@@ -3256,22 +3556,6 @@ async function exportReport(){
 /* =====================================================================
    AKAUN SAYA
    ===================================================================== */
-/* Telegram (17.35): pautkan akaun guru kepada bot untuk merekod kesalahan */
-async function kadTelegram(){
-  const el=$('#aTg'); if(!el) return;
-  let t; try{ t=await api('statusTelegram'); }catch(e){ el.innerHTML=`<h3>${ik('send',1)}Telegram</h3><div class="muted">${esc(e.message)}</div>`; return; }
-  if(!$('#aTg')) return;
-  if(!t.bersambung){ el.innerHTML=`<h3>${ik('send',1)}Telegram</h3><div class="muted">Merekod kesalahan melalui Telegram belum diaktifkan oleh pentadbir sistem.</div>`; return; }
-  el.innerHTML=`<h3>${ik('send',1)}Telegram</h3>
-    <div class="muted" style="margin-bottom:10px">Rekod kesalahan melalui bot <b>@${esc(t.bot)}</b>: taip nama murid, pilih kesalahan, tekan Simpan. Rekod disimpan atas nama anda.</div>
-    <div>${t.dipaut?`<span class="badge b-on">Dipautkan</span>`:`<span class="badge b-off">Belum dipautkan</span>`}</div>
-    <div id="aTgKod"></div>
-    <div class="akBawah"><button class="btn ${t.dipaut?'sec ':''}sm" id="aTgPaut">${t.dipaut?'Pautkan semula':'Pautkan Telegram'}</button>${t.dipaut?` <button class="btn sec sm" id="aTgPutus">Putuskan</button>`:''}</div>`;
-  $('#aTgPaut').onclick=async()=>{ try{ const k=await api('kodTelegram');
-    $('#aTgKod').innerHTML=`<div class="info" style="margin-top:10px">Tekan <a href="${esc(k.pautan)}" target="_blank" rel="noopener"><b>Buka @${esc(k.bot)}</b></a> dan tekan <b>Start</b>.<br>Atau hantar <code>/start ${esc(k.kod)}</code> kepada @${esc(k.bot)}. Kod sah selama 10 minit.</div>`;
-    try{ window.open(k.pautan,'_blank','noopener'); }catch(e){} }catch(e){ toast(e.message,'err'); } };
-  if($('#aTgPutus')) $('#aTgPutus').onclick=async()=>{ if(!await ask('Putuskan pautan Telegram? Anda tidak lagi boleh merekod melalui bot sehingga dipautkan semula.','Putuskan')) return; try{ await api('putusTelegram'); toast('Pautan Telegram diputuskan.','ok'); kadTelegram(); }catch(e){ toast(e.message,'err'); } };
-}
 function vAkaun(){
   const u=S.user, terhad=isGuru()&&u.perms&&!u.Pentadbir&&u.perms.length<PERMS.length;
   const baris=[['Nama',u.Nama],['ID log masuk',u.Login],['Peranan',roleName(u)]]
@@ -3293,7 +3577,6 @@ function vAkaun(){
       <div class="akBawah">${S.latihan&&isAdmin()?('<button class="btn sm sec" id="aSeed">'+ik('refresh',1)+'Jana semula data latihan</button>'):''}
         <button class="btn sm ${S.latihan?'sec':'amb'}" id="aLat">${S.latihan?(ik('undo',1)+'Keluar mod latihan'):(ik('flask',1)+'Masuk mod latihan')}</button></div>
     </div>
-    ${isGuru()&&!S.latihan?`<div class="card" id="aTg"><h3>${ik('send',1)}Telegram</h3><div class="muted">Memuatkan…</div></div>`:''}
     <div class="card"><h3>${ik('lock',1)}Tukar Kata Laluan</h3>
       <label for="aOld">Kata laluan semasa</label><input type="password" id="aOld" autocomplete="current-password">
       <label for="aNew">Kata laluan baharu (min. 8 aksara)</label><input type="password" id="aNew" autocomplete="new-password">
@@ -3306,7 +3589,6 @@ function vAkaun(){
     try{ await api('changePassword',{lama:$('#aOld').value,baru:$('#aNew').value}); toast('Kata laluan berjaya ditukar.','ok'); vAkaun(); }
     catch(e){ toast(e.message,'err'); }
   };
-  if($('#aTg')) kadTelegram();
   $('#aTema').value=LS.get('dm_tema')||'cerah'; $('#aTema').onchange=()=>setTheme($('#aTema').value);
   $('#aFon').value=LS.get('dm_fon')||'1'; $('#aFon').onchange=()=>{ const z=$('#aFon').value; LS.set('dm_fon',z); document.documentElement.style.zoom=z==='1'?'':z; toast('Saiz tulisan ditukar.','ok'); };
   $('#aLat').onclick=()=>setLatihan(!S.latihan);
@@ -3411,6 +3693,9 @@ function tUmum(){
       <div><label for="sMN">Perlu dimasukkan ke MOEIS setiap</label>${medanNombor('MoeisSetiap','sMN')}</div>
       <div><label for="sMS">Rekod yang dikira</label><select id="sMS"><option value="RINGAN" ${s.MoeisSkop!=='SEMUA'?'selected':''}>Kesalahan Ringan sahaja</option><option value="SEMUA" ${s.MoeisSkop==='SEMUA'?'selected':''}>Semua kesalahan</option></select></div>
     </div>
+    <h3 style="margin-top:20px">Lewat Hari Ini</h3>
+    <div class="row"><div><label for="sLW">Bilangan kelewatan "Dikira" bagi satu kesalahan "Lewat ke sekolah"</label>${medanNombor('LewatSetiap','sLW')}</div></div>
+    <div class="muted">Dikira bagi setiap tahun kalendar (baki tidak dibawa ke tahun baharu). Perubahan hanya digunakan bagi kumpulan kelewatan baharu; kesalahan yang telah dijana tidak berubah.</div>
     <h3 style="margin-top:20px">Kebenaran Pengawas (lalai)</h3>
     <div class="muted">Digunakan bagi pengawas yang jawatannya belum ditetapkan kebenaran di tab <b>${ik('award',1)}Jawatan</b>.</div>
     <label for="sPR">Pengawas boleh merekod kesalahan</label>
@@ -3431,7 +3716,7 @@ function tUmum(){
     try{
       const r=await simpanTetapan({NamaSekolah:$('#sSek').value,NamaSistem:$('#sSys').value,
         AlamatSekolah:$('#sAlm').value,NoTelefon:$('#sTel').value,Emel:$('#sEml').value,KodSekolah:$('#sKod').value,
-        JawatanPengesah:$('#sJwt').value,CetakSulit:$('#sSlt').value,MoeisSetiap:$('#sMN').value,MoeisSkop:$('#sMS').value,LoginOverlay:$('#bgOv').value,AppOverlay:$('#abOv').value,HadRingan:$('#sA').value,HadSederhana:$('#sB').value,HadBerat:$('#sC').value,
+        JawatanPengesah:$('#sJwt').value,CetakSulit:$('#sSlt').value,MoeisSetiap:$('#sMN').value,LewatSetiap:$('#sLW').value,MoeisSkop:$('#sMS').value,LoginOverlay:$('#bgOv').value,AppOverlay:$('#abOv').value,HadRingan:$('#sA').value,HadSederhana:$('#sB').value,HadBerat:$('#sC').value,
         SkopKiraan:$('#sSkop').value,PengawasRekod:$('#sPR').value,PengawasLihat:$('#sPL').value,PengesahanPengawas:$('#sPS').value});
       S.set=(r&&r.settings)||r||S.set; applyBrand(S.set.NamaSekolah,S.set.NamaSistem,S.logo); renderNav();
       toast('Tetapan disimpan.'+(r.berubah?` ${r.berubah} rekod dikira semula.`:''),'ok');
@@ -3526,7 +3811,10 @@ function tKesalahan(){
     </div>
   </div>`;
   const draw=()=>{
-    $('#kBody').innerHTML=rows.map((k,i)=>`<tr>
+    $('#kBody').innerHTML=rows.map((k,i)=>k.ID&&k.ID===kesLewatId()?`<tr>
+      <td><input data-i="${i}" data-f="Kesalahan" value="${esc(k.Kesalahan)}"><div class="muted" style="font-size:12px">${ik('clock',1)}Dijana automatik setiap ${lewatN()} kelewatan (Lewat Hari Ini). Tidak boleh dipilih semasa merekod.</div></td>
+      <td><input data-i="${i}" data-f="Butiran" value="${esc(k.Butiran)}" placeholder="(tiada)"></td>
+      <td style="width:110px"><span class="badge b-SELESAI">Ya</span></td><td style="width:60px"></td></tr>`:`<tr>
       <td><input data-i="${i}" data-f="Kesalahan" value="${esc(k.Kesalahan)}" list="kList"></td>
       <td><input data-i="${i}" data-f="Butiran" value="${esc(k.Butiran)}" placeholder="(tiada)"></td>
       <td style="width:110px"><select data-i="${i}" data-f="Aktif"><option value="YA" ${k.Aktif!=='TIDAK'?'selected':''}>Ya</option><option value="TIDAK" ${k.Aktif==='TIDAK'?'selected':''}>Tidak</option></select></td>
@@ -3913,7 +4201,7 @@ function userForm(u,role){
 
 /* ---------- Jawatan ---------- */
 function tJawatan(){
-  const defP=()=>PPERMS.map(x=>x[0]).filter(k=>({P_REKOD:S.set.PengawasRekod==='YA',P_SEMUA:S.set.PengawasLihat==='SEMUA',P_TERUS:S.set.PengesahanPengawas==='TIDAK'})[k]);
+  const defP=()=>PPERMS.map(x=>x[0]).filter(k=>({P_REKOD:S.set.PengawasRekod==='YA',P_SEMUA:S.set.PengawasLihat==='SEMUA',P_TERUS:S.set.PengesahanPengawas==='TIDAK',P_LEWAT:S.set.PengawasRekod==='YA'})[k]);
   const toArr=(k,p)=>k==='TIADA'?[]:p==='GURU'?(!k||k==='SEMUA'?PERMS.map(x=>x[0]):String(k).split(',').filter(Boolean)):(!k?defP():String(k).split(',').filter(Boolean));
   const L={}; ['GURU','PENGAWAS'].forEach(p=>L[p]=S.jawatan.filter(j=>j.Peranan===p).map(j=>Object.assign({},j,{Kebenaran:toArr(j.Kebenaran,p)})));
   const PL={GURU:PERMS,PENGAWAS:PPERMS};
@@ -4104,12 +4392,6 @@ async function tNotif(){
       <li>Di Telegram, cari <b>@BotFather</b> → <b>/newbot</b> → salin token.</li><li>Tambah bot ke kumpulan guru disiplin dan hantar satu mesej dalam kumpulan.</li>
       <li>Buka <i>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</i> → salin nilai <b>chat.id</b> (biasanya bermula -100).</li></ol></details>
   </div></div>
-  <div class="card"><h3>${ik('send',1)}Merekod melalui Telegram</h3>
-    <div class="muted">Guru boleh merekod kesalahan melalui chat peribadi dengan bot yang sama (token di atas). Setiap guru memautkan Telegram sendiri dalam menu <b>Akaun</b>. Hanya guru dengan kebenaran merekod boleh menggunakannya; peraturan pengesahan sama seperti rekod daripada laman.</div>
-    <p style="margin:10px 0">${n.tgRekod&&n.tgRekod.bersambung?`<span class="badge b-on">Bersambung</span> @${esc(n.tgRekod.bot)} · ${n.tgRekod.bilGuru} guru dipautkan`:`<span class="badge b-off">Tidak aktif</span>`}</p>
-    <div class="toolbar"><button class="btn ${n.tgRekod&&n.tgRekod.bersambung?'sec':''}" id="nTgSambung">${n.tgRekod&&n.tgRekod.bersambung?'Sambung semula':'Sambungkan bot'}</button>${n.tgRekod&&n.tgRekod.bersambung?'<button class="btn sec" id="nTgPutus">Matikan</button>':''}</div>
-    <div class="muted">Selepas disambungkan, cara "getUpdates" untuk mencari chat ID tidak lagi berfungsi. Dapatkan chat ID kumpulan sebelum menyambung, atau matikan sementara.</div>
-  </div>
   <div class="card"><h3>Bila notifikasi dihantar</h3>
     ${yn('nTah',n.NotifTahap,'Murid mencapai tahap Sederhana / Berat (tindakan susulan diperlukan)')}
     ${yn('nMoe',n.NotifMoeis,'Murid perlu dimasukkan ke sistem MOEIS')}
@@ -4128,8 +4410,6 @@ async function tNotif(){
   $('#nSave').onclick=async()=>{ try{ await api('saveNotif',Object.assign(val(),{eskalasi:$('#nEs').checked}));
     const r=await simpanTetapan({TindakanHadHari:$('#nHH').value,HadSahkanHari:$('#nHS').value,EskalasiJawatan:JSON.stringify([...$('#nJw').querySelectorAll('input:checked')].map(c=>c.value))}); S.set=r.settings;
     toast('Tetapan notifikasi disimpan.','ok'); }catch(e){ toast(e.message,'err'); } };
-  $('#nTgSambung').onclick=async()=>{ try{ await api('saveNotif',val()); const r=await api('sambungBotTelegram',{url:API_URL||''}); toast('Bot @'+r.bot+' disambungkan. Guru boleh memautkan Telegram dalam menu Akaun.','ok'); tNotif(); }catch(e){ toast(e.message,'err'); } };
-  if($('#nTgPutus')) $('#nTgPutus').onclick=async()=>{ if(!await ask('Matikan merekod melalui Telegram? Notifikasi Telegram masih dihantar.','Matikan')) return; try{ await api('putusBotTelegram'); toast('Merekod melalui Telegram dimatikan.','ok'); tNotif(); }catch(e){ toast(e.message,'err'); } };
   $('#nTest').onclick=async()=>{ try{ await api('saveNotif',val()); const r=await api('testNotif'); toast(`Ujian dihantar${r.emel?' · emel: '+r.emel+' penerima':''}${r.telegram?' · Telegram ':''}${r.ralat.length?' · ralat: '+r.ralat.join('; '):''}`,r.ralat.length?'err':'ok'); }catch(e){ toast(e.message,'err'); } };
 }
 
@@ -4212,6 +4492,8 @@ async function closeYear(y, after){
     <div class="grid g2" style="margin:0 0 10px">
       <div class="stat"><div class="n">${p.arkib}</div><div class="l">Rekod lengkap → Arkib_${esc(y)}</div></div>
       <div class="stat amber"><div class="n">${p.bawa}</div><div class="l">Rekod dibawa ke ${esc(p.ke)} (${p.muridBawa} murid)</div></div></div>
+    ${p.lewatMenunggu?`<div class="info warn" style="margin-bottom:10px">${ik('clock',1)}<b>${p.lewatMenunggu} rekod Lewat Hari Ini tahun ${esc(y)} masih Menunggu pengesahan.</b> Sahkan atau tolak dahulu di menu <b>Lewat → Pengesahan</b>. Selepas tahun ditutup, rekod ini tidak lagi boleh disahkan dan tidak dikira.</div>`:''}
+    ${p.lewatPindah?`<div class="info" style="margin-bottom:10px">${ik('clock',1)}${p.lewatPindah} rekod Lewat Hari Ini tahun ${esc(y)} → <b>ArkibLewat_${esc(y)}</b>. Baki kelewatan tidak dibawa ke ${esc(p.ke)}.</div>`:''}
     ${p.moeisBelum?`<div class="info warn" style="margin-bottom:10px">${ik('alert',1)}Masih ada <b>${p.moeisBelum}</b> kemasukan MOEIS tahun ${esc(y)} yang belum ditanda "Sudah". Rekodnya tetap diarkib dan kemasukan itu masih boleh ditanda di menu MOEIS, tetapi disyorkan diselesaikan dahulu.</div>`:''}
     <div class="info" style="margin-bottom:10px"><b>Dibawa ke ${esc(p.ke)}:</b> kesalahan yang belum mencukupi kuota MOEIS${p.menunggu?` dan ${p.menunggu} rekod yang masih menunggu pengesahan`:''}. Rekod ini kekal dalam senarai aktif dan dikira bersama kesalahan tahun ${esc(p.ke)}.<br>
       <b>Diarkib:</b> rekod yang telah lengkap. Rekod ini hanya boleh dilihat melalui menu <b>${ik('archive',1)}Arkib</b>.</div>
