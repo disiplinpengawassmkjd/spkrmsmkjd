@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!--
   LEWAT HARI INI — App Pintu Pagar (Sistem Perekodan Kesalahan Ringan Murid SMKJD)
-  Versi P2.0 · memerlukan Code.gs 17.41 atau lebih baharu.
+  Versi P3.0 · memerlukan Code.gs 17.42 atau lebih baharu (dua sesi: pagi / petang).
   Pasang: simpan fail ini sebagai lewat.html di folder GitHub Pages yang SAMA dengan index.html,
           bersama manifest-lewat.json. Ikon, logo.png dan sw.js dikongsi dengan app utama.
   Rupa (warna, fon, butang, kad, ikon, tema cerah/gelap) disalin daripada index.html 17.41 supaya sama dengan sistem.
@@ -225,6 +225,8 @@ nav .ni{line-height:0}
 @media(max-width:700px){.pov{padding:0;align-items:flex-end}.pov-box{max-height:94vh;border-radius:var(--sudut) var(--sudut) 0 0}.pov-body{padding:10px 10px calc(14px + env(safe-area-inset-bottom))}}
 /* ---------- Kad pengesahan (telefon) ---------- */
 .sk-cards{display:none}
+.lsBar #lsPilih,.lsBar #lsTolak{}
+@media(max-width:700px){.lsBar #lsPilih,.lsBar #lsTolak{display:none}}
 .sk-card.ok{transform:translateX(110%)!important;opacity:0}.sk-card.no{transform:translateX(-110%)!important;opacity:0}
 .sk-btn{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.sk-btn .btn.grn{flex:1}
 @media(max-width:700px){.sk-cards{display:block}.sk-tbl{display:none}#sSah,#sTolak{display:none}}
@@ -709,6 +711,7 @@ main{max-width:none;padding:var(--j-3) var(--j-3) calc(var(--j-3) + env(safe-are
 .lwCari{width:100%;min-height:56px;font-size:20px;padding:0 var(--j-4);border:1px solid var(--garis-input);border-radius:var(--sudut);background:var(--permukaan);color:var(--teks)}
 .lwCari:focus{outline:2px solid var(--fokus);outline-offset:1px}
 .lwLbl{font-size:var(--saiz-label);font-weight:var(--berat-tebal);color:var(--teks-lemah);margin:var(--j-3) 0 var(--j-1)}
+.lwSesi{margin:var(--j-1) 0 0;align-items:center}.lwSesi button{min-height:44px}.lwSesiN{font-size:var(--saiz-kecil);color:var(--teks-lemah);margin-left:6px}
 .lwTk{margin:var(--j-2) 0 0}.lwTk button{min-height:46px;padding:0 18px}
 .lwKelas{margin-top:var(--j-2)}
 .lwAZ{display:flex;flex-wrap:wrap;gap:4px;margin-top:var(--j-2)}
@@ -779,7 +782,7 @@ html.matahari #appBg{display:none!important}   /* latar gambar dimatikan dalam m
 <script>
 'use strict';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const VERSI_APP = 'P2.2';
+const VERSI_APP = 'P3.0';
 const SEBAB = ['Bas lewat','Hujan','Bangun lewat','Masalah kenderaan','Urusan keluarga','Lain-lain'];
 const SEBAB_PENDEK = {'Bas lewat':'Bas','Hujan':'Hujan','Bangun lewat':'Bangun','Masalah kenderaan':'Kenderaan','Urusan keluarga':'Keluarga','Lain-lain':'Lain'};
 const REHAT_MINIT = 60;            // tamat tugas automatik jika tiada sentuhan
@@ -882,7 +885,7 @@ const HARI = ['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
 const pendek = n => String(n).split(' ').slice(0,2).join(' ');
 
 let K = LS.get('kunci'), D = LS.get('data'), T = LS.get('tugas'), draf = [], terakhir = null, talian = navigator.onLine, sedang = false, idleT = Date.now(), kunciLayar = null;
-let pil = { tk:'', kelas:'', huruf:'' }, sebabSemua = '', autoMula = 0, autoT = null, terakhirHantar = LS.get('terakhirHantar') || '';
+let pil = { tk:'', kelas:'', huruf:'' }, sesiPilih = '', sesiLukis = '', sebabSemua = '', autoMula = 0, autoT = null, terakhirHantar = LS.get('terakhirHantar') || '';
 
 /* ---------- Komponen sistem: toast, modal ---------- */
 function toast(msg,type){ const t=document.createElement('div'); t.className='toast '+(type||''); t.textContent=msg; $('#toast').appendChild(t); setTimeout(()=>t.remove(), type==='err'?6000:3000); }
@@ -1100,20 +1103,28 @@ function mintaPin(p){
 /* ---------- Skrin 3: bertugas ---------- */
 const kunciDraf=()=>'draf_'+(T?T.pengawasId:'');
 function simpanDraf(){ LS.set(kunciDraf(), draf); }
-const tingkatan=k=>{ const m=/^\s*(?:t(?:ingkatan)?\s*)?(\d)/i.exec(k); return m?'Tingkatan '+m[1]:'Lain-lain'; };
+/* ---- Dua sesi: tingkatan (termasuk Peralihan) → sesi; loceng ---- */
+const tingkatanKelas=k=>{ k=String(k||'').trim(); if(/^(peralihan|remove|rmv|kelas\s+peralihan|p\.?\s)/i.test(k)) return 'P'; const m=/^(?:t(?:ingkatan|g)?\.?\s*)?([1-6])(?!\d)/i.exec(k); return m?m[1]:''; };
+const labelTk=t=>t==='P'?'Peralihan':t?'T'+t:'Lain';
+const kelasSesi=k=>((D&&D.sesi&&D.sesi.kelasSesi)||{})[k]||'PAGI';
+const loceng=sesi=>((D&&D.sesi&&D.sesi.loceng)||{})[sesi]||(sesi==='PETANG'?'13:00':'07:25');
+const minitHM=m=>{ const p=String(m||'').split(':'); return (+p[0])*60+(+p[1]||0); };
+const sesiAuto=()=>minitHM(kini().masa)<12*60?'PAGI':'PETANG';
+const sesiAktif=()=>sesiPilih||sesiAuto();
+const namaSesi=x=>x==='PETANG'?'petang':'pagi';
 function mulaTugas(){
   idleT=Date.now();
   draf=(LS.get(kunciDraf())||[]).filter(x=>x.tarikh===T.tarikh); terakhir=null; autoMula=draf.length?Date.now():0;
   $('#hdU').classList.remove('hidden'); $('#hdNama').textContent=T.nama;
-  const kls=(D&&D.kelas)||[], tks=[...new Set(kls.map(tingkatan))];
-  const duaLangkah=kls.length>12&&tks.length>1;
+  const kls=(D&&D.kelas)||[];
   $('#view').innerHTML=`<div class="lwG">
     <div class="card">
       <div class="lwStat"><div class="stat" id="stH"><div class="n">0</div><div class="l">Murid lewat hari ini</div></div><div class="stat" id="stP"><div class="n">0</div><div class="l">Direkod di tablet ini</div></div><div class="stat" id="stD"><div class="n">0</div><div class="l">Dalam senarai</div></div></div>
       <input id="cari" class="lwCari" placeholder="Taip 3–4 huruf nama murid (cth. amir)" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="search">
       <div class="lwPintas hidden" id="pintasW"><div class="lwLbl">Direkod di tablet ini dalam 7 hari lepas</div><div class="qk" id="pintas"></div></div>
-      <div class="lwLbl">Atau pilih ${duaLangkah?'tingkatan dan ':''}kelas</div>
-      ${duaLangkah?`<div class="tabs tSub lwTk" id="tk">${tks.map(t=>`<button data-t="${esc(t)}">${esc(t.replace('Tingkatan ','T'))}</button>`).join('')}</div>`:''}
+      <div class="lwLbl" id="lblKelas">Atau pilih kelas</div>
+      <div class="tabs tSub lwSesi" id="sesi">${['PAGI','PETANG'].map(x=>`<button data-s="${x}">${ik(x==='PAGI'?'sun':'moon',1)}Sesi ${namaSesi(x)} · ${esc(loceng(x))}</button>`).join('')}<span class="lwSesiN" id="sesiN"></span></div>
+      <div class="tabs tSub lwTk hidden" id="tk"></div>
       <div class="lwKelas" id="kelas"></div>
       <div class="lwAZ hidden" id="az"></div>
       <div class="lwHasil" id="hasil"></div>
@@ -1128,14 +1139,26 @@ function mulaTugas(){
     </div>
   </div>
   <div class="lwBawah hidden" id="bawah"><button class="btn sec" id="bUndo2">${ik('undo')}</button><button class="btn" id="bHantar2"></button></div>`;
+  const susunTk=t=>t==='P'?'0':t||'9';
   const lukisKelas=()=>{
-    const L=duaLangkah?(pil.tk?kls.filter(k=>tingkatan(k)===pil.tk):[]):kls;
-    if($('#tk')) $('#tk').querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===pil.tk));
-    $('#kelas').innerHTML=L.map(k=>`<button data-k="${esc(k)}" class="${k===pil.kelas?'on':''}">${esc(k)}</button>`).join('');
+    const sesi=sesiAktif(); sesiLukis=sesi;
+    const klsS=kls.filter(k=>kelasSesi(k)===sesi).sort((a,b)=>susunTk(tingkatanKelas(a)).localeCompare(susunTk(tingkatanKelas(b)))||a.localeCompare(b)), tks=[...new Set(klsS.map(tingkatanKelas))].sort((a,b)=>susunTk(a).localeCompare(susunTk(b)));
+    const dua=klsS.length>12&&tks.length>1;
+    $('#sesi').querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===sesi));
+    $('#sesiN').textContent=sesiPilih&&sesiPilih!==sesiAuto()?'(dipilih manual)':'(automatik ikut waktu)';
+    $('#lblKelas').textContent='Atau pilih '+(dua?'tingkatan dan ':'')+'kelas';
+    if(pil.kelas&&kelasSesi(pil.kelas)!==sesi){ pil.kelas=''; pil.huruf=''; }
+    if(dua&&!pil.tk&&pil.kelas) pil.tk=tingkatanKelas(pil.kelas);
+    if(pil.tk&&!tks.includes(pil.tk)) pil.tk='';
+    $('#tk').classList.toggle('hidden',!dua);
+    $('#tk').innerHTML=dua?tks.map(t=>`<button data-t="${esc(t)}" class="${t===pil.tk?'on':''}">${esc(labelTk(t))}</button>`).join(''):'';
+    $('#tk').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ pil.tk=pil.tk===b.dataset.t?'':b.dataset.t; pil.kelas=''; pil.huruf=''; lukisKelas(); hasil(); });
+    const L=dua?(pil.tk?klsS.filter(k=>tingkatanKelas(k)===pil.tk):[]):klsS;
+    $('#kelas').innerHTML=L.length?L.map(k=>`<button data-k="${esc(k)}" class="${k===pil.kelas?'on':''}">${esc(k)}</button>`).join(''):(dua?'':`<span class="muted">Tiada kelas dalam sesi ${namaSesi(sesi)}.</span>`);
     $('#kelas').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ pil.kelas=pil.kelas===b.dataset.k?'':b.dataset.k; pil.huruf=''; $('#cari').value=''; lukisKelas(); hasil(); });
   };
-  if($('#tk')) $('#tk').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ pil.tk=pil.tk===b.dataset.t?'':b.dataset.t; pil.kelas=''; pil.huruf=''; lukisKelas(); hasil(); });
-  if(duaLangkah&&!pil.tk&&pil.kelas) pil.tk=tingkatan(pil.kelas);
+  lukisTugasKelas=lukisKelas;
+  $('#sesi').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ sesiPilih=b.dataset.s===sesiAuto()?'':b.dataset.s; pil={tk:'',kelas:'',huruf:''}; lukisKelas(); hasil(); });
   lukisKelas();
   $('#cari').oninput=()=>{ if($('#cari').value){ pil.kelas=''; pil.huruf=''; lukisKelas(); } hasil(); };
   $('#cari').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const b=$('#hasil').querySelector('.lwM:not([disabled])'); if(b&&$('#hasil').querySelectorAll('.lwM:not([disabled])').length===1) b.click(); } });
@@ -1151,9 +1174,10 @@ function sudahHariIni(){
   Q.get().forEach(x=>{ if(x.tarikh===kini().tarikh) x.items.forEach(it=>{ if(it.no) s[it.no]=1; }); });
   return s;
 }
+let lukisTugasKelas=()=>{};
 function kadMurid(m,dalam,dah){
   const sama=SAMA[m[2]+'|'+kanon(pendek(m[1]))]>1;
-  return `<button class="lwM${dalam?' on':''}${dah&&!dalam?' dah':''}" data-no="${esc(m[0])}" ${dah&&!dalam?'disabled':''}><b>${esc(m[1])}</b><span>${esc(m[2])}${sama?`<span class="lwSama">${esc(m[0])}</span>`:''}</span>${dalam?`<em>${ik('check',1)}Dalam senarai</em>`:dah?'<em>Sudah direkod hari ini</em>':''}</button>`;
+  return `<button class="lwM${dalam?' on':''}${dah&&!dalam?' dah':''}" data-no="${esc(m[0])}" ${dah&&!dalam?'disabled':''}><b>${esc(m[1])}</b><span>${esc(m[2])}${sama?`<span class="lwSama">${esc(m[0])}</span>`:''}${kelasSesi(m[2])!==sesiAktif()?` · <b>sesi ${namaSesi(kelasSesi(m[2]))}</b>`:''}</span>${dalam?`<em>${ik('check',1)}Dalam senarai</em>`:dah?'<em>Sudah direkod hari ini</em>':''}</button>`;
 }
 function hasil(){
   if(!T||!$('#hasil')) return;
@@ -1166,7 +1190,7 @@ function hasil(){
   $('#pintas').innerHTML=P.map(m=>`<button data-no="${esc(m[0])}">${esc(pendek(m[1]))} · ${esc(m[2])}</button>`).join('');
   $('#pintas').querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>tekan(b.dataset.no,b));
   let L=[];
-  if(q.length>=3) L=M.map(m=>[padan(m,q),m]).filter(a=>a[0]>0).sort((a,b)=>b[0]-a[0]||a[1][1].localeCompare(b[1][1])).map(a=>a[1]);
+  if(q.length>=3){ const ss=sesiAktif(); L=M.map(m=>[padan(m,q)+(kelasSesi(m[2])===ss?10:0),m]).filter(a=>a[0]%10>0).sort((a,b)=>b[0]-a[0]||a[1][1].localeCompare(b[1][1])).map(a=>a[1]); }   // sesi semasa dahulu
   else if(pil.kelas) L=M.filter(m=>m[2]===pil.kelas).sort((a,b)=>a[1].localeCompare(b[1]));
   // A–Z dalam kelas
   const az=$('#az');
@@ -1185,10 +1209,12 @@ function hasil(){
 let AC=null;
 function bunyi(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=1046; g.gain.setValueAtTime(.18,AC.currentTime); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.09); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+.1); }catch(e){} }
 function bump(id){ const el=$(id); if(!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
-function tekan(no,el){
+async function tekan(no,el){
   const m=muridMap()[no]; if(!m) return;
   const ada=draf.find(x=>x.no===no);
   if(ada){ draf=draf.filter(x=>x!==ada); terakhir=null; simpanDraf(); lukisDraf(); hasil(); return; }
+  const ss=kelasSesi(m[2]), lc=loceng(ss), skrg=kini().masa;
+  if(minitHM(skrg)<minitHM(lc) && !await ask(`Loceng sesi ${namaSesi(ss)} ialah <b>${esc(lc)}</b>. Sekarang ${esc(skrg)} — <b>${esc(m[1])}</b> belum lewat. Rekod juga?`,'Rekod juga','amb')) return;
   tambah({k:no,no,nama:m[1],kelas:m[2]});
   const dariCari=$('#cari').value.trim().length>0;
   if(dariCari){ $('#cari').value=''; $('#cari').focus(); }
@@ -1220,7 +1246,7 @@ function lukisDraf(){
   $('#bUndo').classList.toggle('hidden',!terakhir); $('#bUndo2').disabled=!terakhir; if(terakhir) $('#bUndo').innerHTML=ik('undo',1)+'Buat asal: '+esc(pendek(terakhir.nama));
   $('#semua').classList.toggle('hidden',n<2);
   $('#semua').querySelectorAll('[data-sa]').forEach(b=>b.classList.toggle('on',n>0&&draf.every(x=>x.sebab===b.dataset.sa)));
-  $('#senarai').innerHTML = n ? draf.map((x,i)=>`<div class="lwI"><div class="lwIm"><b>${esc(x.nama)}</b><span>${esc(x.kelas||'Kelas tidak pasti')} · ${esc(x.masa)}${x.tiada?' · <b style="color:var(--amaran)">tiada dalam senarai</b>':''}</span></div>
+  $('#senarai').innerHTML = n ? draf.map((x,i)=>`<div class="lwI"><div class="lwIm"><b>${esc(x.nama)}</b><span>${esc(x.kelas||'Kelas tidak pasti')} · ${esc(x.masa)}${x.kelas&&minitHM(x.masa)>minitHM(loceng(kelasSesi(x.kelas)))?' · '+(minitHM(x.masa)-minitHM(loceng(kelasSesi(x.kelas))))+' min':''}${x.tiada?' · <b style="color:var(--amaran)">tiada dalam senarai</b>':''}</span></div>
       <button class="btn red lwX" data-x="${i}" aria-label="Buang">${ik('x')}</button>
       <div class="lwSb">${SEBAB.map(s=>`<button data-i="${i}" data-s="${esc(s)}" class="${x.sebab===s?'on':''}">${esc(SEBAB_PENDEK[s])}</button>`).join('')}</div></div>`).join('')
     : '<div class="muted">Tekan nama murid untuk menambah ke senarai.</div>';
@@ -1265,7 +1291,7 @@ async function tamatTugas(auto){
   const s=LS.get('syif'), q=Q.get(), belum={}; q.forEach(x=>belum[x.cid]=1);
   const L=(s&&T&&s.pengawasId===T.pengawasId&&s.senarai)||[], nb=L.filter(x=>belum[x.cid]).length;
   const nama=T?T.nama:'';
-  T=null; LS.del('tugas'); LS.del('syif'); draf=[]; terakhir=null; pil={tk:'',kelas:'',huruf:''};
+  T=null; LS.del('tugas'); LS.del('syif'); draf=[]; terakhir=null; pil={tk:'',kelas:'',huruf:''}; sesiPilih=''; sesiLukis='';
   skrinPengawas();
   modal(auto?'Tugas ditamatkan (tiada aktiviti)':'Ringkasan tugas',`<p><b>${esc(nama)}</b> merekod <b>${L.length}</b> murid lewat${s&&s.mula?' sejak '+esc(s.mula):''}.</p>
     ${L.length?(nb?`<div class="info warn">${ik('hour',1)}${nb} rekod belum dihantar — tablet akan menghantarnya secara automatik apabila sambungan pulih. Jangan padam data pelayar tablet.</div>`:`<div class="info">${ik('checkc',1)}Semua rekod telah dihantar dan menunggu pengesahan guru.</div>`):''}
@@ -1285,6 +1311,7 @@ function jam(){
   $('#hdSub').textContent='Lewat Hari Ini · '+HARI[n.getDay()]+', '+fmtD(kini().tarikh)+' · '+((D&&D.peranti)||LS.get('namaPeranti')||'');
   if(T && T.tarikh!==kini().tarikh){ toast('Hari telah bertukar. Sila mulakan tugas semula.'); tamatTugas(true); return; }
   if(T && Date.now()-idleT>REHAT_MINIT*60000) tamatTugas(true);
+  if(T && !sesiPilih && sesiLukis && sesiAuto()!==sesiLukis && $('#sesi')){ pil={tk:'',kelas:'',huruf:''}; lukisTugasKelas(); hasil(); toast('Kini memaparkan kelas sesi '+namaSesi(sesiAuto())+'.'); }
 }
 setInterval(jam, 15000);
 window.addEventListener('online',()=>{ setTalian(true); hantarQ(false); });
