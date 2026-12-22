@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!--
   LEWAT HARI INI — App Pintu Pagar (Sistem Perekodan Kesalahan Ringan Murid SMKJD)
-  Versi P4.0 · memerlukan Code.gs 17.43 atau lebih baharu. Tablet hanya untuk menanda murid lewat:
+  Versi P5.0 · memerlukan Code.gs 17.44 atau lebih baharu. Tablet hanya untuk menanda murid lewat:
   semua tetapan (paparan, sesi, hantar automatik, bunyi …) dibuat dalam sistem: Tetapan → Peraturan → Lewat Hari Ini.
   Pasang: simpan fail ini sebagai lewat.html di folder GitHub Pages yang SAMA dengan index.html,
           bersama manifest-lewat.json. Ikon, logo.png dan sw.js dikongsi dengan app utama.
@@ -766,6 +766,8 @@ html.matahari #appBg{display:none!important}   /* latar gambar dimatikan dalam m
   <span class="jam" id="hdJam"></span>
   <div class="uinfo hidden" id="hdU"><b id="hdNama"></b><br><span>Pengawas bertugas</span><br><button class="lwTamat" id="btnTamat"><i></i>Tamat tugas</button></div>
 </header>
+<div id="latBar" class="lat hidden"><b>MOD LATIHAN</b> — data contoh sahaja, rekod tidak masuk ke data sebenar</div>
+<div id="batBar" class="sysb hidden"></div>
 <div id="qBar" class="offb hidden"></div>
 <div id="sBar" class="sysb hidden"></div>
 <main id="view"></main>
@@ -781,7 +783,7 @@ html.matahari #appBg{display:none!important}   /* latar gambar dimatikan dalam m
 <script>
 'use strict';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const VERSI_APP = 'P4.0';
+const VERSI_APP = 'P5.0';
 const SEBAB = ['Bas lewat','Hujan','Bangun lewat','Masalah kenderaan','Urusan keluarga','Lain-lain'];
 const SEBAB_PENDEK = {'Bas lewat':'Bas','Hujan':'Hujan','Bangun lewat':'Bangun','Masalah kenderaan':'Kenderaan','Urusan keluarga':'Keluarga','Lain-lain':'Lain'};
 /* Tetapan tablet ditetapkan dalam sistem (Tetapan → Peraturan → Lewat Hari Ini → App Pintu Pagar) */
@@ -953,13 +955,14 @@ async function hantarQ(manual){
   try{
     for(const x of q){
       try{
-        const r = await api('perantiRekod',{ kunci:K, pengawasId:x.pengawasId, tiket:x.tiket, tarikh:x.tarikh, items:x.items, clientId:x.cid });
+        const r = await api('perantiRekod',{ kunci:K, latihan:!!x.latihan, pengawasId:x.pengawasId, tiket:x.tiket, tarikh:x.tarikh, items:x.items, clientId:x.cid });
         ok+=r.disimpan||0; (r.pendua||[]).forEach(p=>pendua.push(p)); (r.ralat||[]).forEach(p=>ralat.push(p));
         Q.set(Q.get().filter(y=>y.cid!==x.cid));
         if(D){ D.hariIni=r.hariIni||D.hariIni; D.bilPeranti=r.bilPeranti??D.bilPeranti; LS.set('data',D); }
         terakhirHantar=kini().masa; LS.set('terakhirHantar',terakhirHantar);
       }catch(e){
         if(e.code==='PERANTI'){ perantiBatal(e.message); return; }
+        if(e.code==='LATIHAN'){ Q.set(Q.get().filter(y=>y.cid!==x.cid)); toast('Rekod latihan dibuang kerana mod latihan telah dimatikan.'); continue; }
         if(e.code==='TUGAS'){ Q.set(Q.get().map(y=>y.cid===x.cid?Object.assign(y,{rosak:e.message}):y)); continue; }
         if(e.offline||e.code==='SELENGGARA'||/sibuk|busy|timed? ?out|limit/i.test(e.message)) break;
         Q.set(Q.get().map(y=>y.cid===x.cid?Object.assign(y,{rosak:e.message}):y));
@@ -1014,15 +1017,33 @@ pasangLogo(LSR.get('dm_logo')||'');
 
 /* ---------- Data ---------- */
 let MM=null, SAMA={};
+/* ---------- 17.44: mod latihan & bateri ---------- */
+function lukisLatihan(){ const on=!!(D&&D.latihan); $('#latBar').classList.toggle('hidden',!on); document.body.classList.toggle('latihan',on); }
+function modBerubah(){
+  toast(D&&D.latihan?'Mod latihan dihidupkan oleh pentadbir: data contoh digunakan.':'Mod latihan dimatikan: kembali ke data sebenar.');
+  if(T){ draf=[]; simpanDraf(); T=null; LS.del('tugas'); LS.del('syif'); } skrinPengawas();
+}
+let BAT=null;
+async function bateri(){ try{ if(!BAT&&navigator.getBattery){ BAT=await navigator.getBattery(); ['levelchange','chargingchange'].forEach(e=>BAT.addEventListener(e,lukisBateri)); } }catch(e){} return BAT; }
+function lukisBateri(){
+  const el=$('#batBar'); if(!el) return;
+  const rendah=BAT&&!BAT.charging&&BAT.level<0.2;
+  el.classList.toggle('hidden',!rendah); el.classList.toggle('merah',!!(BAT&&BAT.level<0.1));
+  if(rendah) el.innerHTML=`${ik('alert',1)}<b>Bateri tablet ${Math.round(BAT.level*100)}%</b> — sambungkan pengecas. Rekod dalam senarai disimpan walaupun tablet tertutup.`;
+}
+async function statusTab(){ const b=await bateri(); return { bateri: b?Math.round(b.level*100):null, cas: b?!!b.charging:false, belum: Q.bil(), versi: VERSI_APP }; }
+bateri().then(lukisBateri);
+
 function muridMap(){ if(!MM){ MM={}; SAMA={}; ((D&&D.murid)||[]).forEach(m=>{ MM[m[0]]=m; const k=m[2]+'|'+kanon(pendek(m[1])); SAMA[k]=(SAMA[k]||0)+1; }); } return MM; }
 async function muatData(ringkas){
   try{
-    const r = await api('perantiData',{ kunci:K, ringkas:!!ringkas, logoId: ringkas?undefined:(LSR.get('dm_logo')?LSR.get('dm_logo_id')||'':'') });
+    const r = await api('perantiData',{ kunci:K, ringkas:!!ringkas, logoId: ringkas?undefined:(LSR.get('dm_logo')?LSR.get('dm_logo_id')||'':''), status: await statusTab() });
+    if(ringkas && D && !!r.latihan !== !!D.latihan){ D=null; return muatData(false).then(ok=>{ modBerubah(); return ok; }); }   // mod latihan ditukar: muat semula data murid
     if(!ringkas) logoDariData(r); delete r.logo;
     D = ringkas && D ? Object.assign(D, r) : r; LS.set('data', D); if(!ringkas) MM=null;
     if(r.kini){ const p=r.kini.split(/[- :]/).map(Number); beza=new Date(p[0],p[1]-1,p[2],p[3],p[4],p[5]).getTime()-Date.now(); if(Math.abs(beza)<30000) beza=0; try{ localStorage.setItem('lwp_beza',String(beza)); }catch(e){} }
     $('#sBar').classList.toggle('hidden',!D.selenggara); $('#sBar').textContent=D.selenggara?'Sistem dalam mod penyelenggaraan. Rekod disimpan dalam tab dan dihantar apabila selesai.':'';
-    lukisTema(); jam(); if(!ringkas) latar(); return true;
+    lukisTema(); lukisLatihan(); jam(); if(!ringkas) latar(); return true;
   }catch(e){ if(e.code==='PERANTI'){ perantiBatal(e.message); return false; } if(!D) throw e; return false; }
 }
 
@@ -1263,7 +1284,7 @@ function kira(){
 async function hantar(auto){
   if(!draf.length||!T) return;
   const cid='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  const kumpul={ cid, pengawasId:T.pengawasId, nama:T.nama, tiket:T.tiket, tarikh:T.tarikh, items:draf.map(x=>({no:x.no, masa:x.masa, sebab:x.sebab, tiada:x.tiada||undefined})) };
+  const kumpul={ cid, latihan:!!(D&&D.latihan), pengawasId:T.pengawasId, nama:T.nama, tiket:T.tiket, tarikh:T.tarikh, items:draf.map(x=>({no:x.no, masa:x.masa, sebab:x.sebab, tiada:x.tiada||undefined})) };
   Q.set(Q.get().concat([kumpul]));                 // simpan dahulu: selamat walaupun sambungan terputus semasa menghantar
   const s=LS.get('syif'); if(s&&s.pengawasId===T.pengawasId){ s.senarai=s.senarai.concat(draf.map(x=>({nama:x.nama,kelas:x.kelas,masa:x.masa,cid}))); LS.set('syif',s); }
   draf=[]; terakhir=null; autoMula=0; sebabSemua=''; simpanDraf(); lukisDraf(); hasil(); bump('#stP');
