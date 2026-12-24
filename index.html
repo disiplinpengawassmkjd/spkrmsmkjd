@@ -114,12 +114,28 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
     if (!tera || !tera.isConnected) { tera = d.createElement('div'); tera.id = 'perisai-tera'; tera.setAttribute('aria-hidden', 'true'); d.body.appendChild(tera); teksTera = ''; }
     if (!tutup || !tutup.isConnected) { tutup = d.createElement('div'); tutup.id = 'perisai-tutup'; tutup.setAttribute('role', 'alert'); tutup.innerHTML = '<img class="perisai-logo" alt="" width="92" height="92" hidden><div class="perisai-sistem"></div><b>[Akses Disekat]</b>Cubaan pemeriksaan DevTools atau kod sumber dikesan. Kandungan ditutup.<br>Muat semula halaman untuk meneruskan.<small>Jika paparan ini keluar walaupun anda tidak membuka alat pembangun, tutup panel sisi pelayar (jika ada) dan muat semula halaman.</small>'; d.body.appendChild(tutup); }
   }
+  /* Tahap tera air (ditetapkan pentadbir di Portal SMKJD; dihantar kepada sistem dalam bingkai dan disimpan dalam peranti):
+   *   MATI | TERSEMBUNYI (lalai: hampir tidak kelihatan, boleh dibaca dengan menaikkan kontras gambar) | HALUS | BIASA */
+  var TAHAP_TERA = { MATI: 0, TERSEMBUNYI: 0.025, HALUS: 0.08, BIASA: 0.17 };
+  (function () { var m = /[#&]tera=(MATI|TERSEMBUNYI|HALUS|BIASA)\b/.exec(location.hash || ''); if (m) { try { localStorage.setItem('perisai_tera', m[1]); } catch (e) {} } })();   // dibuka daripada portal (tab baharu)
+  function tahapTera() {
+    var t = w.__perisaiTeraTahap;
+    if (!TAHAP_TERA.hasOwnProperty(t)) { try { t = localStorage.getItem('perisai_tera'); } catch (e) { t = ''; } }
+    return TAHAP_TERA.hasOwnProperty(t) ? t : 'TERSEMBUNYI';
+  }
+  w.addEventListener('message', function (e) {
+    if (e.source !== w.parent || !e.data || !TAHAP_TERA.hasOwnProperty(e.data.perisaiTera)) return;
+    try { localStorage.setItem('perisai_tera', e.data.perisaiTera); } catch (x) {}
+    w.__perisaiTeraTahap = e.data.perisaiTera; teksTera = ''; kemasKini();
+  });
   function lukisTera(u) {
     var t = new Date(), masa = dua(t.getDate()) + '/' + dua(t.getMonth() + 1) + '/' + t.getFullYear() + ' ' + dua(t.getHours()) + ':' + dua(t.getMinutes());
-    var teks = [u.nama || '', u.id || '', masa].filter(Boolean).join('  ·  ');
-    if (teks === teksTera) return; teksTera = teks;
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="180" y="100" text-anchor="middle" transform="rotate(-24 180 100)" ' +
-      'font-family="Segoe UI,Roboto,Arial,sans-serif" font-size="14" font-weight="600" fill="rgb(100,116,139)" fill-opacity="0.17">' + esc(teks) + '</text></svg>';
+    var teks = [u.nama || '', u.id || '', masa].filter(Boolean).join('  ·  '), tp = tahapTera(), kunci = tp + '|' + teks;
+    if (kunci === teksTera) return; teksTera = kunci;
+    if (!TAHAP_TERA[tp]) { tera.style.backgroundImage = 'none'; return; }
+    var lw = tp === 'HALUS' ? 480 : 360, lh = tp === 'HALUS' ? 280 : 200, fs = tp === 'TERSEMBUNYI' ? 17 : 14;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + lw + '" height="' + lh + '"><text x="' + lw / 2 + '" y="' + lh / 2 + '" text-anchor="middle" transform="rotate(-24 ' + lw / 2 + ' ' + lh / 2 + ')" ' +
+      'font-family="Segoe UI,Roboto,Arial,sans-serif" font-size="' + fs + '" font-weight="700" fill="rgb(100,116,139)" fill-opacity="' + TAHAP_TERA[tp] + '">' + esc(teks) + '</text></svg>';
     tera.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
   }
   // Bingkai sistem lain (cth. SPP dalam portal) memaparkan tera airnya sendiri: elak tera air berganda.
@@ -135,7 +151,7 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
     h.classList.toggle('perisai-on', aktif);
     if (!aktif) { h.classList.remove('perisai-kabur', 'perisai-alat'); return; }
     if (disekat) { jenama(); h.classList.add('perisai-alat'); }
-    if (tera) { lukisTera(u); tera.classList.toggle('papar', !adaBingkaiBesar()); }
+    if (tera) { lukisTera(u); tera.classList.toggle('papar', !adaBingkaiBesar() && !!TAHAP_TERA[tahapTera()]); }
     semakAlat();
   }
 
@@ -201,6 +217,35 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+/* 267 Mod ringan (peranti perlahan / kurangkan gerakan): tiada animasi, kesan kabur kaca atau gambar latar aplikasi */
+html.mod-ringan *,html.mod-ringan *::before,html.mod-ringan *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.mod-ringan #latarApp,html.mod-ringan #appBg{display:none!important}
+html.mod-ringan.ada-latar{--latar-url:none!important}
+/* 270 Jadual menjadi kad pada skrin kecil (penanda data-label diisi secara automatik) */
+@media (max-width:640px){
+  table.jadual-kad,table.jadual-kad>tbody,table.jadual-kad>tbody>tr,table.jadual-kad>tbody>tr>td{display:block!important;width:100%!important}
+  table.jadual-kad{min-width:0!important;border:0!important;background:transparent!important}
+  table.jadual-kad>thead{display:none!important}
+  table.jadual-kad>tbody>tr{border:1px solid rgba(100,116,139,.28)!important;border-radius:10px;margin:0 0 10px;padding:6px 12px;box-sizing:border-box}
+  table.jadual-kad>tbody>tr>td{display:flex!important;justify-content:space-between;align-items:flex-start;gap:12px;border:0!important;padding:5px 0!important;text-align:right!important;white-space:normal!important;min-height:0!important;height:auto!important}
+  table.jadual-kad>tbody>tr>td::before{content:attr(data-label);font-weight:600;text-align:left;opacity:.68;flex:0 0 38%;font-size:.92em}
+  table.jadual-kad>tbody>tr>td[data-label=""]{justify-content:flex-end}
+  table.jadual-kad>tbody>tr>td[data-label=""]::before{display:none}
+  .jadual-kad-bungkus{overflow-x:visible!important;min-width:0!important}
+}
+/* 271 Warna status seragam (hijau = selesai, kuning = menunggu, merah = perlu tindakan, kelabu = makluman) */
+:root{--st-ok:#1f7a4d;--st-okL:#e8f4ee;--st-tunggu:#8a5a00;--st-tungguL:#fdf3dc;--st-tindakan:#b42318;--st-tindakanL:#fdecea;--st-info:#475569;--st-infoL:#eef1f5}
+.st-lencana{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:.82em;font-weight:600;line-height:1.5;white-space:nowrap}
+.st-ok{background:var(--st-okL);color:var(--st-ok)}.st-tunggu{background:var(--st-tungguL);color:var(--st-tunggu)}.st-tindakan{background:var(--st-tindakanL);color:var(--st-tindakan)}.st-info{background:var(--st-infoL);color:var(--st-info)}
+/* 280 Tur pengenalan (enjin kongsi) */
+#turLapis{position:fixed;inset:0;z-index:2147482000}
+#turSorot{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(11,20,38,.62);transition:all .25s ease;pointer-events:none}
+#turKad{position:fixed;z-index:2147482001;max-width:min(340px,calc(100vw - 20px));background:#fff;color:#1a2233;border-radius:12px;padding:14px 16px;box-shadow:0 16px 40px rgba(0,0,0,.3);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#turKad h4{margin:0 0 4px;font-size:15.5px}#turKad p{margin:0 0 12px;color:#475569}
+#turKad .turKaki{display:flex;justify-content:space-between;align-items:center;gap:8px}#turKad small{color:#64748b}
+#turKad button{border:1px solid #cfd5df;background:#fff;color:#1a2233;border-radius:8px;padding:7px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+#turKad button.utama{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
+@media print{#turLapis,#turKad{display:none!important}}
 </style>
 <script>
 /* PELAYAR KONGSI: tema ikut portal, label butang ikon, log ralat pelayar.
@@ -212,7 +257,76 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   // ---- Tema ikut portal (hanya apabila dibuka dalam bingkai portal; pilihan sendiri sistem tidak disimpan semula) ----
   var temaPortal = null;
   var mh = /[#&]tema=(gelap|cerah)/.exec(location.hash || '');
-  if (dibingkai && mh) temaPortal = mh[1];
+  if (mh) temaPortal = mh[1];   // 265: dalam bingkai portal, atau tab baharu yang dibuka daripada portal
+
+  // ---- 266: saiz tulisan daripada portal (tab baharu sahaja; dalam bingkai, zum portal sudah membesarkan sistem) ----
+  var ms = /[#&]saiz=(kecil|besar|lebih)\b/.exec(location.hash || '');
+  function terapSaiz() { if (ms && !dibingkai) d.documentElement.setAttribute('data-saiz', ms[1]); }
+  terapSaiz();
+  if (dibingkai) d.documentElement.classList.add('dlm-portal');   // 268: sistem dalam bingkai portal
+
+  // ---- 267: mod ringan -- kurangkan gerakan, atau peranti perlahan (ingatan <= 2GB atau <= 2 teras) ----
+  try {
+    var rg = (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches) || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+    if (rg) d.documentElement.classList.add('mod-ringan');
+  } catch (e) {}
+
+  // ---- 270: jadual -> kad pada skrin kecil. Sistem boleh mengecualikan jadual dengan data-kad="tidak". ----
+  function kadJadual() {
+    if (w.innerWidth > 640) return;
+    var T = d.querySelectorAll('table');
+    for (var i = 0; i < T.length; i++) {
+      var t = T[i]; if (t.getAttribute('data-kad') === 'tidak' || (t.closest && t.closest('[data-kad="tidak"]'))) continue;
+      var hd = t.tHead && t.tHead.rows.length ? t.tHead.rows[t.tHead.rows.length - 1].cells : null; if (!hd || hd.length < 3) continue;
+      var lbl = []; for (var j = 0; j < hd.length; j++) { var sp = hd[j].colSpan || 1; for (var q = 0; q < sp; q++) lbl.push((hd[j].textContent || '').replace(/\s+/g, ' ').trim()); }
+      if (!t.classList.contains('jadual-kad')) { t.classList.add('jadual-kad'); if (t.parentElement && /auto|scroll/.test(getComputedStyle(t.parentElement).overflowX)) t.parentElement.classList.add('jadual-kad-bungkus'); }
+      for (var b = 0; b < t.tBodies.length; b++) for (var rr = 0; rr < t.tBodies[b].rows.length; rr++) {
+        var c = t.tBodies[b].rows[rr].cells, k = 0;
+        for (var x = 0; x < c.length; x++) { if (!c[x].hasAttribute('data-label')) c[x].setAttribute('data-label', c.length === 1 ? '' : (lbl[k] || '')); k += c[x].colSpan || 1; }
+      }
+    }
+  }
+  var tKad = null;
+  function jadualKad() { if (tKad || w.innerWidth > 640) return; tKad = setTimeout(function () { tKad = null; try { kadJadual(); } catch (e) {} }, 300); }
+  w.addEventListener('resize', jadualKad);
+
+  // ---- 280: tur pengenalan. TurKongsi(kunci, [{el, t, p}], paksa) -- sekali bagi setiap kunci pada peranti ----
+  w.TurKongsi = function (kunci, langkah, paksa) {
+    try { if (!paksa && localStorage.getItem('tur_' + kunci)) return false; } catch (e) {}
+    if (d.getElementById('turLapis')) return false;
+    var L = (langkah || []).filter(function (x) { var e = d.querySelector(x.el); return e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; }); if (!L.length) return false;
+    var i = 0, lapis = d.createElement('div'), kad = d.createElement('div');
+    lapis.id = 'turLapis'; lapis.innerHTML = '<div id="turSorot"></div>'; kad.id = 'turKad'; kad.setAttribute('role', 'dialog'); kad.setAttribute('aria-live', 'polite');
+    d.body.appendChild(lapis); d.body.appendChild(kad);
+    function tamat() { lapis.remove(); kad.remove(); w.removeEventListener('resize', lukis); try { localStorage.setItem('tur_' + kunci, '1'); } catch (e) {} }
+    function lukis() {
+      var x = L[i], e = d.querySelector(x.el); if (!e) { tamat(); return; }
+      try { e.scrollIntoView({ block: 'nearest' }); } catch (er) {}
+      var r = e.getBoundingClientRect(), p = 6, s = d.getElementById('turSorot');
+      s.style.left = (r.left - p) + 'px'; s.style.top = (r.top - p) + 'px'; s.style.width = (r.width + p * 2) + 'px'; s.style.height = (Math.min(r.height, w.innerHeight - 40) + p * 2) + 'px';
+      kad.innerHTML = '<h4></h4><p></p><div class="turKaki"><small>' + (i + 1) + ' / ' + L.length + '</small><span style="display:flex;gap:8px"><button type="button" id="turLangkau">' + (i === L.length - 1 ? 'Tutup' : 'Langkau') + '</button>' + (i < L.length - 1 ? '<button type="button" class="utama" id="turSeterus">Seterusnya</button>' : '<button type="button" class="utama" id="turSelesai">Selesai</button>') + '</span></div>';
+      kad.querySelector('h4').textContent = x.t; kad.querySelector('p').textContent = x.p;
+      var kw = kad.offsetWidth, kh = kad.offsetHeight, top = r.bottom + 14; if (top + kh > w.innerHeight - 10) top = Math.max(10, r.top - kh - 14);
+      kad.style.top = top + 'px'; kad.style.left = Math.max(10, Math.min(w.innerWidth - kw - 10, r.left)) + 'px';
+      d.getElementById('turLangkau').onclick = tamat; var sn = d.getElementById('turSeterus'); if (sn) sn.onclick = function () { i++; lukis(); };
+      var sl = d.getElementById('turSelesai'); if (sl) sl.onclick = tamat; (sn || sl).focus();
+    }
+    w.addEventListener('resize', lukis); lukis(); return true;
+  };
+
+  // ---- 278: kepala surat cetakan seragam. KepalaSuratKongsi({logoSekolah, logoSistem (SVG), nama, alamat, telefon, emel, lain, sistem}) -> HTML ----
+  w.KepalaSuratKongsi = function (o) {
+    o = o || {}; var e = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var hub = [o.telefon ? 'Tel: ' + e(o.telefon) : '', o.emel ? 'E-mel: ' + e(o.emel) : '', o.lain ? e(o.lain) : ''].filter(Boolean).join(' &nbsp;|&nbsp; ');
+    return '<div class="kepala-surat-kongsi" style="display:flex;align-items:center;gap:14px;padding:0 0 8px;margin:0 0 14px;border-bottom:3px double #1e3a8a;font-family:Arial,Helvetica,sans-serif;color:#111">' +
+      (o.logoSekolah ? '<img src="' + e(o.logoSekolah) + '" alt="" style="width:64px;height:64px;object-fit:contain;flex:0 0 64px">' : '') +
+      '<div style="flex:1;text-align:center;line-height:1.3"><div style="font-size:15pt;font-weight:700;letter-spacing:.02em;text-transform:uppercase">' + e(o.nama || '') + '</div>' +
+      (o.alamat ? '<div style="font-size:9.5pt">' + e(o.alamat) + '</div>' : '') + (hub ? '<div style="font-size:9pt">' + hub + '</div>' : '') +
+      (o.sistem ? '<div style="font-size:8.5pt;color:#555;margin-top:2px">' + e(o.sistem) + '</div>' : '') + '</div>' +
+      (o.logoSistem ? '<div style="flex:0 0 52px;width:52px;height:52px">' + o.logoSistem + '</div>' : '') + '</div>';
+  };
+  /* Nombor halaman di kaki setiap muka surat cetakan (Chrome 131+, Edge, Safari 18+). */
+  w.KakiSuratKongsiCss = '@page{@bottom-right{content:"Halaman " counter(page) " / " counter(pages);font:8.5pt Arial,sans-serif;color:#555}}';
   function terapTema() { if (temaPortal && typeof w.__temaPortal === 'function') { try { w.__temaPortal(temaPortal); } catch (e) {} } }
   w.addEventListener('message', function (e) {
     if (e.source !== w.parent || !e.data || (e.data.portalTema !== 'gelap' && e.data.portalTema !== 'cerah')) return;
@@ -246,12 +360,133 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   w.addEventListener('unhandledrejection', function (e) { var x = e && e.reason; laporRalat('Promise: ' + (x && x.message ? x.message : String(x)), '', x && x.stack); });
 
   function mula() {
-    terapTema(); labelIkon(d);
-    try { new MutationObserver(jadualLabel).observe(d.body, { childList: true, subtree: true }); } catch (e) {}
+    terapTema(); terapSaiz(); labelIkon(d); jadualKad();
+    try { new MutationObserver(function () { jadualLabel(); jadualKad(); }).observe(d.body, { childList: true, subtree: true }); } catch (e) {}
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mula); else mula();
-  w.addEventListener('load', function () { terapTema(); setTimeout(terapTema, 1500); });
+  w.addEventListener('load', function () { terapTema(); terapSaiz(); setTimeout(function () { terapTema(); terapSaiz(); }, 1500); });
 })();
+</script>
+<script>
+/* TARIKH KONGSI (seni bina 10): satu-satunya tempat kira "hari ini" dan sahkan tarikh.
+   Sentiasa waktu sekolah (Asia/Kuala_Lumpur), bukan UTC: toISOString() memberi tarikh semalam sebelum 8 pagi.
+   Interface: hariIni() · sah(t) · tambahHari(t, n) · beza(a, b) · papar(t, 'pendek'|'panjang'|'hari') · dariApaSahaja(v) */
+(function (w) {
+  var ZON = 'Asia/Kuala_Lumpur', RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+  function dua(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getUTCFullYear() + '-' + dua(d.getUTCMonth() + 1) + '-' + dua(d.getUTCDate()); }
+  function hariIni(bila) {
+    var d = bila instanceof Date ? bila : new Date(bila == null ? Date.now() : bila);
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: ZON, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
+    catch (e) { return ymd(new Date(d.getTime() + 8 * 3600000)); }   // MYT = UTC+8, tiada waktu jimat siang
+  }
+  function sah(t) {
+    var m = RE.exec(String(t == null ? '' : t).slice(0, 10)); if (!m) return '';
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return d.getUTCMonth() + 1 === +m[2] && d.getUTCDate() === +m[3] ? m[0] : '';
+  }
+  function keUtc(t) { var s = sah(t); return s ? Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) : NaN; }
+  function tambahHari(t, n) { var x = keUtc(t); return isNaN(x) ? '' : ymd(new Date(x + (n || 0) * 86400000)); }
+  function beza(a, b) { var x = keUtc(a), y = keUtc(b); return isNaN(x) || isNaN(y) ? NaN : Math.round((y - x) / 86400000); }
+  var BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+  var HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+  function papar(t, gaya) {
+    var s = sah(t); if (!s) return '-';
+    var y = s.slice(0, 4), m = +s.slice(5, 7), dd = s.slice(8, 10);
+    if (gaya === 'panjang') return (+dd) + ' ' + BULAN[m - 1] + ' ' + y;
+    if (gaya === 'hari') return HARI[new Date(keUtc(s)).getUTCDay()] + ', ' + (+dd) + ' ' + BULAN[m - 1] + ' ' + y;
+    return dd + '/' + dua(m) + '/' + y;
+  }
+  function dariApaSahaja(v) {
+    if (v instanceof Date) return isNaN(v) ? '' : hariIni(v);
+    if (typeof v === 'number' && v > 20000 && v < 80000) return ymd(new Date(Math.round((v - 25569) * 86400000)));   // nombor siri Excel
+    var s = String(v == null ? '' : v).trim(), m;
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return sah(m[1] + '-' + dua(+m[2]) + '-' + dua(+m[3]));
+    if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(s))) return sah(m[3] + '-' + dua(+m[2]) + '-' + dua(+m[1]));
+    return '';
+  }
+  w.TarikhKongsi = { ZON: ZON, hariIni: hariIni, sah: sah, tambahHari: tambahHari, beza: beza, papar: papar, dariApaSahaja: dariApaSahaja, BULAN: BULAN, HARI: HARI };
+})(window);
+</script>
+<script>
+/* SALURAN PORTAL (seni bina 2): satu-satunya tempat protokol sistem -> Portal SMKJD.
+   Dua adapter: dalam bingkai portal (postMessage) dan tab sendiri (URL portal + #keluar=). Sistem hanya memanggil kata kerja.
+   Interface: SaluranPortal.dalamBingkai · isyarat('mula'|'sedia'|'tamat') · keluar(namaSistem)
+              · pantauAktiviti(adaSesi) · pantauSegerak(status)   status() -> {belum, luar} | null (tiada sesi) */
+(function (w, d) {
+  var dalamBingkai = (function () { try { return !!(w.parent && w.parent !== w); } catch (e) { return true; } })();
+  var bingkai = { hantar: function (o) { try { w.parent.postMessage(o, '*'); } catch (e) {} } };
+  var tab = { urlPortal: function () { try { var G = w.__portalGerbang__; return G && G.url ? G.url() : ''; } catch (e) { return ''; } },
+    pergi: function (url) { try { w.location.replace(url); } catch (e) {} } };
+  function isyarat(jenis) { if (dalamBingkai) bingkai.hantar({ portal: jenis }); }
+  function keluar(nama) {
+    if (dalamBingkai) { w.__PORTAL_MASUK__ = false; bingkai.hantar({ portal: 'keluar' }); return 'bingkai'; }
+    var url = tab.urlPortal(); if (!url) return '';
+    tab.pergi(url.split('#')[0] + '#keluar=' + encodeURIComponent(nama || ''));   // 253: portal tahu sistem mana; peranti dikongsi -> log keluar penuh
+    return 'tab';
+  }
+  var aktifDipasang = false;
+  function pantauAktiviti(adaSesi) {   // 252: sekali seminit, supaya portal tidak log keluar kerana "tidak aktif"
+    if (!dalamBingkai || aktifDipasang) return; aktifDipasang = true; var akhir = 0;
+    var maklum = function () { try { if (!adaSesi()) return; } catch (e) { return; } var t = Date.now(); if (t - akhir < 60000) return; akhir = t; bingkai.hantar({ portal: 'aktif' }); };
+    ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(function (ev) { d.addEventListener(ev, maklum, { passive: true, capture: true }); });
+  }
+  var segerakDipasang = false;
+  function pantauSegerak(status) {   // 279: perubahan belum dihantar / luar talian
+    if (!dalamBingkai || segerakDipasang) return; segerakDipasang = true; var akhir = '';
+    setInterval(function () {
+      var s; try { s = status(); } catch (e) { s = null; } if (!s) return;
+      var o = { portal: 'segerak', belum: Number(s.belum) || 0, luar: !!s.luar || navigator.onLine === false }, k = JSON.stringify(o);
+      if (k === akhir) return; akhir = k; bingkai.hantar(o);
+    }, 10000);
+  }
+  w.SaluranPortal = { dalamBingkai: dalamBingkai, isyarat: isyarat, keluar: keluar, pantauAktiviti: pantauAktiviti, pantauSegerak: pantauSegerak,
+    _adapter: { bingkai: bingkai, tab: tab } };   // _adapter: untuk ujian sahaja
+})(window, document);
+</script>
+<script>
+/* CETAK KONGSI (seni bina 8): satu-satunya tempat peraturan halaman cetak (saiz A4, jidar, nombor halaman, kaki, SULIT).
+   Kepala surat: KepalaSuratKongsi. Interface: CetakKongsi.halamanCss({orientasi, margin, kakiKiri, sulit}) -> teks CSS @page */
+(function (w) {
+  var F = 'font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#444;';
+  function q(v) { return String(v || '').replace(/["\\\n]/g, ' '); }
+  function halamanCss(o) {
+    o = o || {}; var ori = o.orientasi === 'landscape' ? 'landscape' : 'portrait';
+    var sulit = o.sulit ? '@top-center{content:"SULIT";' + F + 'font-size:9pt;font-weight:bold;color:#000;letter-spacing:2px}@bottom-center{content:"SULIT";' + F + 'font-size:9pt;font-weight:bold;color:#000;letter-spacing:2px}' : '';
+    return '@page{size:A4 ' + ori + ';margin:' + (o.margin || '20mm') + ';' +
+      (o.kakiKiri ? '@bottom-left{content:"' + q(o.kakiKiri) + '";' + F + '}' : '') +
+      '@bottom-right{content:"Halaman " counter(page) " / " counter(pages);' + F + '}' + sulit + '}';
+  }
+  w.CetakKongsi = { halamanCss: halamanCss };
+})(window);
+</script>
+<script>
+/* IMPORT KONGSI (seni bina 12): satu pembaca fail Excel / CSV untuk semua borang import.
+   Interface: ImportKongsi.bukaBuku(fail, {muat, cellDates}) -> Promise<buku>   (muat = fungsi memuat pustaka XLSX)
+              ImportKongsi.baris(buku, helaian (nama | indeks), {raw, grid}) -> [objek] | [[sel]] (grid) | null (tiada helaian)
+   Ralat baca sentiasa dengan mesej yang sama (MESEJ_RALAT); ralat memuat pustaka diteruskan seperti asal. */
+(function (w) {
+  var MESEJ_RALAT = 'Fail tidak dapat dibaca. Pastikan ia fail Excel (.xlsx / .xls) atau .csv yang sah.';
+  function bacaPenimbal(fail) {
+    if (fail && typeof fail.arrayBuffer === 'function') return fail.arrayBuffer();
+    return new Promise(function (ok, gagal) { var r = new FileReader(); r.onload = function (e) { ok(e.target.result); }; r.onerror = function () { gagal(new Error(MESEJ_RALAT)); }; r.readAsArrayBuffer(fail); });
+  }
+  function bukaBuku(fail, o) {
+    o = o || {};
+    if (!fail) return Promise.reject(new Error('Tiada fail dipilih.'));
+    return Promise.resolve(o.muat ? o.muat() : null).then(function () { return bacaPenimbal(fail); }).then(function (buf) {
+      try { return w.XLSX.read(buf, o.cellDates ? { type: 'array', cellDates: true } : { type: 'array' }); }
+      catch (e) { var x = new Error(MESEJ_RALAT); x.asal = e; throw x; }
+    });
+  }
+  function baris(buku, helaian, o) {
+    o = o || {}; if (!buku) return null;
+    var nama = typeof helaian === 'number' ? buku.SheetNames[helaian] : helaian, ws = nama != null ? buku.Sheets[nama] : null;
+    if (!ws) return null;
+    return o.grid ? w.XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }) : w.XLSX.utils.sheet_to_json(ws, o.raw ? { defval: '', raw: true } : { defval: '' });
+  }
+  w.ImportKongsi = { MESEJ_RALAT: MESEJ_RALAT, bukaBuku: bukaBuku, baris: baris };
+})(window);
 </script>
 <!-- PELAYAR-KONGSI:TAMAT -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -947,6 +1182,34 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 </style>
 <!-- RUPA-PEREKODAN:TAMAT -->
 <style id="logo-sistem-css">/* Logo sistem di sebelah logo sekolah (24 Dis 2026) */.duo-logo{display:flex;align-items:center;justify-content:center;gap:16px}.duo-garis{display:block;flex:none;width:1.5px;align-self:stretch;margin:10px 0;background:currentColor;opacity:.22;border-radius:1px}.duo-garis.terang{background:#fff;opacity:.35}.logo-sistem{flex:none;display:block}.topbar .duo-garis,.duo-kecil .duo-garis{align-self:center;height:28px;margin:0}.topbar .logo-sistem,.duo-kecil .logo-sistem{border-radius:50%;box-shadow:0 0 0 1.5px rgba(232,184,75,.9)}@media(max-width:480px){.topbar .duo-garis{display:none}.topbar .logo-sistem{width:32px;height:32px}}@media print{.logo-sistem,.duo-garis{display:none!important}}</style>
+<style id="paparan-1756">
+/* 17.56 (266) saiz tulisan daripada portal / tab baharu */
+html[data-saiz="kecil"]{--saiz-kecil:11px;--saiz-label:12px;--saiz-asas:13px;--saiz-sederhana:15px;--saiz-besar:18px;--saiz-angka:22px}
+html[data-saiz="besar"]{--saiz-kecil:13.5px;--saiz-label:14.5px;--saiz-asas:16px;--saiz-sederhana:18px;--saiz-besar:22px;--saiz-angka:27px}
+html[data-saiz="lebih"]{--saiz-kecil:15px;--saiz-label:16px;--saiz-asas:18px;--saiz-sederhana:20px;--saiz-besar:24px;--saiz-angka:30px}
+/* 268 dalam bingkai portal pada tablet/telefon: pengepala diringkaskan */
+@media (max-width:1024px){
+  html.dlm-portal .topbar{min-height:46px;padding:5px 12px;gap:8px}
+  html.dlm-portal .topbar #hdLogo{width:30px;height:30px}
+  html.dlm-portal .topbar .logo-sistem{width:26px;height:26px}
+  html.dlm-portal .topbar .brand small,html.dlm-portal .topbar .hd-jwt,html.dlm-portal .topbar .uinfo br{display:none}
+  html.dlm-portal .topbar .brand b{font-size:var(--saiz-label)}
+}
+/* 269 butang Lagi pada menu bawah telefon */
+#navLagi .dot{position:absolute;top:2px;right:10px}
+.menu-lagi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.menu-lagi button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border:var(--sempadan);border-radius:var(--sudut);background:var(--permukaan);color:var(--teks);font:inherit;font-size:var(--saiz-label);cursor:pointer}
+.menu-lagi button .ic{width:24px;height:24px}
+/* 271 warna status seragam: hijau = selesai/sah, kuning = menunggu/dalam proses, merah = perlu tindakan, kelabu = makluman */
+.badge.b-SAH,.badge.b-SELESAI{background:var(--st-okL,#e8f4ee)!important;color:var(--st-ok,#1f7a4d)!important}
+.badge.b-MENUNGGU,.badge.b-PROSES{background:var(--st-tungguL,#fdf3dc)!important;color:var(--st-tunggu,#8a5a00)!important;border-color:transparent!important}
+.badge.b-BELUM{background:var(--st-tindakanL,#fdecea)!important;color:var(--st-tindakan,#b42318)!important}
+.badge.b-DITOLAK,.badge.b-off,.badge.b-arkib{background:var(--st-infoL,#eef1f5)!important;color:var(--st-info,#475569)!important}
+html[data-theme="dark"] .badge.b-SAH,html[data-theme="dark"] .badge.b-SELESAI{background:#12382a!important;color:#7fd3a8!important}
+html[data-theme="dark"] .badge.b-MENUNGGU,html[data-theme="dark"] .badge.b-PROSES{background:#3a2e12!important;color:#f4c56a!important}
+html[data-theme="dark"] .badge.b-BELUM{background:#3d1714!important;color:#f19d94!important}
+html[data-theme="dark"] .badge.b-DITOLAK,html[data-theme="dark"] .badge.b-off,html[data-theme="dark"] .badge.b-arkib{background:#1f2937!important;color:#a3acb9!important}
+</style>
 </head>
 <body>
 
@@ -1056,7 +1319,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.51';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.57';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -1145,7 +1408,8 @@ mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/
 send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
 laptop:'<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
 mega:'<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
-chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'
+chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'
 };
 (function(){
   const sp=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -1190,7 +1454,10 @@ const BULAN_PENUH = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogo
 const STATUS = {BELUM:'Belum diambil tindakan',PROSES:'Dalam proses',SELESAI:'Selesai'};
 
 function localISO(){ const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString(); }
-const today = () => localISO().slice(0,10);
+const today = () => TarikhKongsi.hariIni();
+/* Seni bina 1: tetapan diurus Portal. Backend (TetapanPortal_) menghantar IkutPortal.kunci = senarai tetapan yang dikunci. */
+function ikutPortalSet(s){ return (s&&s.IkutPortal)||{}; }
+function dikunciPortal(s,k){ const ip=ikutPortalSet(s); return Array.isArray(ip.kunci)&&ip.kunci.indexOf(k)>=0; }   // seni bina 10: waktu sekolah
 const nowHM = () => localISO().slice(11,16);
 const fmtD = s => s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4)+(s.length>10?s.slice(10,16):'') : (s||'');
 /* Senarai murid induk (Portal SMKJD): nota, dan butang kecemasan untuk pentadbir (17.34) */
@@ -1527,15 +1794,8 @@ function applyBrand(school, sys, logo){
 /* =====================================================================
    DOKUMEN CETAKAN RASMI
    ===================================================================== */
-function pageStyle(land){
-  const q=v=>String(v||'').replace(/["\\\n]/g,' ');
-  const f='font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#444;';
-  const sulit=S.set.CetakSulit!=='TIDAK';
-  $('#pgStyle').textContent=`@page{size:A4 ${land?'landscape':'portrait'};margin:${land?'12mm 12mm 14mm':'15mm 14mm 17mm 14mm'};
-    @bottom-left{content:"${q(S.set.NamaSistem)}";${f}}
-    @bottom-right{content:"Halaman " counter(page) " / " counter(pages);${f}}
-    ${sulit?`@top-center{content:"SULIT";${f}font-size:9pt;font-weight:bold;color:#000;letter-spacing:2px}
-    @bottom-center{content:"SULIT";${f}font-size:9pt;font-weight:bold;color:#000;letter-spacing:2px}`:''}}`;
+function pageStyle(land){   // seni bina 8: peraturan halaman dalam CetakKongsi (blok kongsi)
+  $('#pgStyle').textContent=CetakKongsi.halamanCss({ orientasi:land?'landscape':'portrait', margin:land?'12mm 12mm 14mm':'15mm 14mm 17mm 14mm', kakiKiri:S.set.NamaSistem, sulit:S.set.CetakSulit!=='TIDAK' });
 }
 function pdTag(t){ return t?`<span class="tg tg-${esc(t)}">${esc(STATUS[t]?STATUS[t]:t)}</span>`:'<span class="tg tg-none">Tiada</span>'; }
 function pdHead(title, sub, meta){
@@ -1544,8 +1804,13 @@ function pdHead(title, sub, meta){
   const all=(meta||[]).concat([['Dicetak oleh',S.user.Nama],['Tarikh cetak',fmtD(today())+' '+nowHM()]]);
   let rows=''; for(let i=0;i<all.length;i+=2){ const a=all[i], b=all[i+1];
     rows+=`<tr><td class="k">${esc(a[0])}</td><td class="s">:</td><td>${esc(a[1])}</td>${b?`<td class="k">${esc(b[0])}</td><td class="s">:</td><td>${esc(b[1])}</td>`:'<td></td><td></td><td></td>'}</tr>`; }
-  return `<div class="pd-lh"><img src="${S.logo||DEF_LOGO}" alt="" width="74" height="82"><div class="tx"><div class="pd-sch">${esc(s.NamaSekolah)}</div>
-      ${s.AlamatSekolah?`<div class="pd-addr">${esc(s.AlamatSekolah).replace(/\n/g,', ')}</div>`:''}${kontak?`<div class="pd-addr">${esc(kontak)}</div>`:''}</div></div>
+  // 17.56 (278): kepala surat seragam (blok kongsi) -- logo sekolah, nama penuh, alamat & hubungan daripada portal, logo sistem
+  const lh = typeof window.KepalaSuratKongsi==='function'
+    ? window.KepalaSuratKongsi({ logoSekolah:S.logo||DEF_LOGO, logoSistem:(document.querySelector('.topbar svg.logo-sistem')||{outerHTML:''}).outerHTML.replace(/width="\d+"/,'width="52"').replace(/height="\d+"/,'height="52"'),
+        nama:s.NamaPenuhSekolah||s.NamaSekolah, alamat:String(s.AlamatSekolah||'').replace(/\n/g,', '), telefon:s.NoTelefon, emel:s.Emel, lain:s.KodSekolah?'Kod Sekolah: '+s.KodSekolah:'', sistem:s.NamaSistem })
+    : `<div class="pd-lh"><img src="${S.logo||DEF_LOGO}" alt="" width="74" height="82"><div class="tx"><div class="pd-sch">${esc(s.NamaSekolah)}</div>
+      ${s.AlamatSekolah?`<div class="pd-addr">${esc(s.AlamatSekolah).replace(/\n/g,', ')}</div>`:''}${kontak?`<div class="pd-addr">${esc(kontak)}</div>`:''}</div></div>`;
+  return `${lh}
     <div class="pd-title">${esc(title)}</div>${sub?`<div class="pd-sub">${esc(sub)}</div>`:''}
     <table class="pd-meta">${rows}</table>`;
 }
@@ -2079,7 +2344,7 @@ window.addEventListener('hashchange',()=>{ if(/[#&]sso=/.test(location.hash)) lo
   }
 })();
 
-function isyaratPortal(j){ if(window.parent&&window.parent!==window){ try{ window.parent.postMessage({portal:j},'*'); }catch(e){} } }
+function isyaratPortal(j){ SaluranPortal.isyarat(j); }   // seni bina 2
 async function init(){
   const tiketSso=ambilTiketSso();
   if(tiketSso){
@@ -2166,7 +2431,21 @@ $('#pwForm').onsubmit = async e=>{
 $('#pwOut').onclick = async()=>{ try{ await api('logout'); }catch(e){} endSession(); };
 $('#btnOut').onclick = async()=>{ if(HR.bil() && !await ask(`Terdapat ${HR.bil()} rekod luar talian yang belum dihantar. Rekod ini akan dihantar apabila anda log masuk semula pada peranti ini. Log keluar juga?`,'Log Keluar')) return; try{ await api('logout'); }catch(e){} endSession(); kembaliKePortal(); };
 /* 17.51: log keluar oleh pengguna -> kembali ke Portal SMKJD (dalam bingkai: maklumkan portal; dalam tab: buka laman portal). */
-function kembaliKePortal(){ try{ const G=window.__portalGerbang__, url=G&&G.url?G.url():''; if(window.parent&&window.parent!==window){ window.__PORTAL_MASUK__=false; window.parent.postMessage({portal:'keluar'},'*'); return; } if(url) location.replace(url); }catch(e){} }
+function kembaliKePortal(){ SaluranPortal.keluar('Sistem Perekodan'); }   // seni bina 2: Saluran Portal (blok kongsi)
+/* 17.53 (252): aktiviti pengguna dalam bingkai portal dimaklumkan kepada portal (sekali seminit) supaya portal tidak log keluar kerana tidak aktif. */
+// 17.56 (279): status penyegerakan kepada portal (rekod luar talian belum dihantar)
+SaluranPortal.pantauAktiviti(()=>!!S.token);
+SaluranPortal.pantauSegerak(()=>S.token?{belum:(typeof HR!=='undefined'&&HR.bil)?HR.bil():0,luar:!!S.offline}:null);
+/* 17.56 (280): tur pengenalan kali pertama bagi setiap pengguna pada peranti ini */
+function turSpkrm(paksa){
+  if(!S.user||S.latihan||typeof window.TurKongsi!=='function') return;
+  window.TurKongsi('spkrm_'+S.user.ID,[
+    {el:'#nav',t:'Menu',p:'Halaman utama sistem. Pada telefon, halaman lain berada di bawah butang Lagi.'},
+    {el:'#nav button[data-v="rekod"]',t:'Rekod kesalahan',p:'Rekod kesalahan ringan murid. Rekod boleh dibuat walaupun tiada internet; ia dihantar apabila sambungan pulih.'},
+    {el:'#nav button[data-v="lewat"]',t:'Murid lewat',p:'Senarai murid lewat hari ini daripada tablet pintu pagar, untuk disahkan.'},
+    {el:'#nav button[data-v="profil"]',t:'Profil murid',p:'Cari murid untuk melihat semua rekodnya, tindakan susulan dan sejarah.'},
+    {el:'#btnTema',t:'Tema',p:'Tukar tema cerah atau gelap. Jika dibuka melalui Portal, tema dan saiz tulisan mengikut tetapan Akaun saya di Portal.'}],paksa);
+}
 
 function salamMasa(){
   const j=new Date().getHours();
@@ -2190,9 +2469,11 @@ function remindYearEnd(){
   LS.set(k,today());
   modal('Peringatan Akhir Tahun', yearEndHtml(a), [{t:'Tutup',cls:'sec'}].concat(can('MOEIS')?[{t:'Buka MOEIS',fn:()=>{ go('moeis'); }}]:[]));
 }
-function welcomeDue(){ return LS.get('dm_wel_'+(S.token||'').slice(0,8))!==today(); }
+// 17.53 (250): Ucapan sekali sehari bagi setiap PENGGUNA (bukan setiap sesi), termasuk masuk melalui Portal
+function kunciWel(){ return 'dm_wel_u_'+String((S.user&&(S.user.ID||S.user.Login))||'').slice(0,40); }
+function welcomeDue(){ return LS.get(kunciWel())!==today(); }
 function showWelcome(){
-  LS.set('dm_wel_'+(S.token||'').slice(0,8),today());
+  LS.set(kunciWel(),today());
   const w=$('#welcome'), sl=salamMasa();
   const bg=LS.get('dm_bg'), ov=Math.max(0,Math.min(90,+(LS.get('dm_bg_ov')||35)))/100;
   w.style.backgroundImage = bg ? `linear-gradient(160deg,rgba(11,29,77,${Math.max(ov,.45)}),rgba(29,63,148,${Math.max(ov-.1,.35)})), url("${bg}")` : '';
@@ -2216,9 +2497,10 @@ function showWelcome(){
   const tick=()=>{ const e=$('#welJam'); if(e) e.textContent=new Date().toLocaleTimeString('ms-MY',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); };
   tick(); clearInterval(welClock); welClock=setInterval(tick,1000);
   pasangSandaranLogo($('#welLogo'));
+  w.style.animation='none';   // 17.52: muncul serta-merta (legap) -- tiada paparan sistem/log masuk kelihatan di belakang
   w.classList.remove('hidden','out');
   const close=()=>{ if(w.classList.contains('hidden')||w.classList.contains('out')) return; clearTimeout(welTimer); clearInterval(welClock);
-    w.classList.add('out'); setTimeout(()=>w.classList.add('hidden'),430); document.removeEventListener('keydown',key); };
+    w.style.animation=''; w.classList.add('out'); setTimeout(()=>w.classList.add('hidden'),430); document.removeEventListener('keydown',key); };
   const key=e=>{ if(e.key==='Enter'||e.key==='Escape') close(); };
   document.addEventListener('keydown',key);
   clearTimeout(welTimer); welTimer=setTimeout(close,3000);
@@ -2240,7 +2522,7 @@ function bootCached(){
   if(!c || !c.user) return false;
   c.logo=LS.get('dm_logo_id')===c.logoId ? (LS.get('dm_logo')||'') : '';
   if(c.dashboard) S.dashPre={d:c.dashboard,t:Date.now(),cached:true};
-  bootData(c,{welcome:welcomeDue()});
+  bootData(c,{welcome:true});
   return true;
 }
 function bootData(d,opt){
@@ -2250,12 +2532,13 @@ function bootData(d,opt){
   document.body.classList.toggle('latihan',!!S.latihan); $('#latBar').classList.toggle('hidden',!S.latihan); renderOffBar(); renderSysBar(); lastAct=Date.now();
   applyBrand(S.set.NamaSekolah,S.set.NamaSistem,S.logo);
   $('#hdUser').textContent=S.user.Nama; $('#hdRole').textContent=jawatanUser(); $('#hdRole').title=roleName(S.user);
+  if(opt.welcome && welcomeDue()) showWelcome();   // 17.52: Ucapan dipaparkan DAHULU (di atas) supaya paparan sistem tidak kelihatan sebelum Ucapan
   showOnly('#app');
   renderNav();
   if(!opt.silent) go(S.view);
   else if(S.view==='dashboard' && d.dashboard) renderDashboard(d.dashboard);   // segar semula papan pemuka sahaja; halaman lain tidak diganggu
-  if(opt.welcome) showWelcome();
   if(!opt.silent) setTimeout(remindYearEnd, opt.welcome?3800:600);
+  if(!opt.silent) setTimeout(()=>turSpkrm(false), $('#welcome').classList.contains('hidden')?1200:4200);   // 280
   if((d.versi||1)<BACKEND_VERSI && isAdmin()) modal('Backend Perlu Dikemas Kini',`<p>Frontend ini memerlukan <b>Code.gs Versi ${BACKEND_VERSI}</b>, tetapi Apps Script masih menjalankan versi ${d.versi||1}. Sesetengah fungsi (Tetapan, Tindakan, Laporan, Sandaran) tidak akan berfungsi.</p><ol><li>Ganti seluruh Code.gs dengan fail backend terkini dan simpan.</li><li>Jalankan fungsi <b>setup</b> sekali.</li><li>Deploy → Manage deployments → Edit → Version: <b>New version</b> → Deploy.</li></ol>`);
 }
 
@@ -2669,9 +2952,22 @@ function navItems(){
   it.push(['akaun','Akaun','key']);
   return it;
 }
+/* 17.56 (269): telefon -- menu bawah ikut peranan + butang Lagi (selebihnya dalam lembaran) */
+function navUtamaKunci(){ if(isData()) return null; return isGuru()?['dashboard','rekod','lewat','profil']:['dashboard','rekod','lewat','akaun']; }
+let navKecil=null;
+function bukaMenuLagi(L){
+  modal('Menu',`<div class="menu-lagi">${L.map(([k,t,ikon])=>`<button data-lv="${k}">${ik(ikon)}<span>${esc(t)}</span></button>`).join('')}</div>`);
+  document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{ closeModal(); go(b.dataset.lv); });
+}
+window.addEventListener('resize',()=>{ const k=innerWidth<=640; if(navKecil!==null&&k!==navKecil&&S.user) renderNav(); });
 function renderNav(){
-  $('#nav').innerHTML = navItems().map(([k,t,ikon])=>{ return `<button data-v="${k}" class="${S.view===k?'on':''}" title="${esc(t)}"><span class="ni">${ik(ikon)}</span><span class="nl">${esc(t)}</span>${k==='tindakan'&&S.tindakanBuka?`<span class="dot">${S.tindakanBuka}</span>`:''}${k==='moeis'&&S.moeisBelum?`<span class="dot">${S.moeisBelum}</span>`:''}${k==='sahkan'&&S.menunggu?`<span class="dot">${S.menunggu}</span>`:''}${k==='lewat'&&S.lewat&&S.lewat.menunggu&&can('SAHKAN')?`<span class="dot">${S.lewat.menunggu}</span>`:''}</button>`; }).join('');
-  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+  const semua=navItems(), kunci=innerWidth<=640?navUtamaKunci():null; navKecil=innerWidth<=640;
+  const utama=kunci?semua.filter(x=>kunci.indexOf(x[0])>=0):semua, lagi=kunci?semua.filter(x=>kunci.indexOf(x[0])<0):[];
+  const dotLagi=lagi.some(x=>(x[0]==='tindakan'&&S.tindakanBuka)||(x[0]==='sahkan'&&S.menunggu)||(x[0]==='moeis'&&S.moeisBelum));
+  $('#nav').innerHTML = utama.map(([k,t,ikon])=>{ return `<button data-v="${k}" class="${S.view===k?'on':''}" title="${esc(t)}"><span class="ni">${ik(ikon)}</span><span class="nl">${esc(t)}</span>${k==='tindakan'&&S.tindakanBuka?`<span class="dot">${S.tindakanBuka}</span>`:''}${k==='moeis'&&S.moeisBelum?`<span class="dot">${S.moeisBelum}</span>`:''}${k==='sahkan'&&S.menunggu?`<span class="dot">${S.menunggu}</span>`:''}${k==='lewat'&&S.lewat&&S.lewat.menunggu&&can('SAHKAN')?`<span class="dot">${S.lewat.menunggu}</span>`:''}</button>`; }).join('');
+  if(lagi.length){ const aktifLagi=lagi.some(x=>x[0]===S.view); $('#nav').insertAdjacentHTML('beforeend',`<button id="navLagi" class="${aktifLagi?'on':''}" title="Lagi"><span class="ni">${ik('grid')}</span><span class="nl">Lagi</span>${dotLagi?'<span class="dot"></span>':''}</button>`); }
+  $('#nav').querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+  const bl=$('#navLagi'); if(bl) bl.onclick=()=>bukaMenuLagi(lagi);
 }
 function setOpenCount(n){ S.tindakanBuka=n; renderNav(); }
 function setMoeisCount(n){ S.moeisBelum=n; renderNav(); }
@@ -3643,7 +3939,7 @@ async function loadBulkList(){
 }
 function prevMonth(m){ let [y,mo]=m.split('-').map(Number); mo--; if(!mo){ mo=12; y--; } return y+'-'+String(mo).padStart(2,'0'); }
 function monthRange(m){ const [yy,mm]=m.split('-').map(Number); return {dari:m+'-01',hingga:m+'-'+String(new Date(yy,mm,0).getDate()).padStart(2,'0'),label:BULAN_PENUH[mm-1]+' '+yy}; }
-function addDays(d,n){ const x=new Date(d+'T00:00:00'); x.setDate(x.getDate()+n); return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function addDays(d,n){ return TarikhKongsi.tambahHari(d,n); }
 function daysBetween(a,b){ return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000)+1; }
 function delta(a,b){ if(!b&&!a) return '<span class="muted">—</span>'; if(!b) return '<span class="cmp-up">baharu</span>'; const p=Math.round((a-b)/b*100); return p>0?`<span class="cmp-up">▲ ${p}%</span>`:p<0?`<span class="cmp-dn">▼ ${-p}%</span>`:'<span class="muted">0%</span>'; }
 function mergeLists(la,lb){ const m={}; la.forEach(x=>m[x.label]={label:x.label,a:x.bil,b:0}); lb.forEach(x=>{ (m[x.label]=m[x.label]||{label:x.label,a:0,b:0}).b=x.bil; }); return Object.values(m).sort((x,y)=>y.a-x.a||y.b-x.b); }
@@ -4027,12 +4323,12 @@ function tUmum(){
   $('#tBody').innerHTML = `
   <div class="grid g2">
   <div class="card"><h3>Maklumat Sekolah</h3>
-    <label for="sSek">Nama sekolah</label><input id="sSek" value="${esc(s.NamaSekolah)}" ${(s.IkutPortal||{}).sekolah?'disabled title="Diurus oleh Portal SMKJD"':''}>${(s.IkutPortal||{}).sekolah?'<div class="muted">Diurus oleh Portal SMKJD (Tetapan sekolah).</div>':''}
+    <label for="sSek">Nama sekolah</label><input id="sSek" value="${esc(s.NamaSekolah)}" ${dikunciPortal(s,'NamaSekolah')?'disabled title="Diurus oleh Portal SMKJD"':''}>${dikunciPortal(s,'NamaSekolah')?'<div class="muted">Diurus oleh Portal SMKJD (Tetapan sekolah).</div>':''}
     <label for="sSys">Nama sistem</label><input id="sSys" value="${esc(s.NamaSistem)}">
-    <label for="sAlm">Alamat sekolah</label><textarea id="sAlm" style="min-height:60px" placeholder="Jalan …, Poskod Bandar, Negeri">${esc(s.AlamatSekolah)}</textarea>
+    <label for="sAlm">Alamat sekolah</label><textarea id="sAlm" style="min-height:60px" placeholder="Jalan …, Poskod Bandar, Negeri" ${dikunciPortal(s,'AlamatSekolah')?'disabled title="Diurus oleh Portal SMKJD"':''}>${esc(s.AlamatSekolah)}</textarea>${dikunciPortal(s,'AlamatSekolah')?'<div class="muted">Alamat, telefon dan e-mel diurus oleh Portal SMKJD (Takwim &amp; sekolah).</div>':''}
     <div class="row">
-      <div><label for="sTel">No. telefon</label><input id="sTel" value="${esc(s.NoTelefon)}"></div>
-      <div><label for="sEml">E-mel</label><input id="sEml" value="${esc(s.Emel)}"></div>
+      <div><label for="sTel">No. telefon</label><input id="sTel" value="${esc(s.NoTelefon)}" ${dikunciPortal(s,'NoTelefon')?'disabled':''}></div>
+      <div><label for="sEml">E-mel</label><input id="sEml" value="${esc(s.Emel)}" ${dikunciPortal(s,'Emel')?'disabled':''}></div>
       <div><label for="sKod">Kod sekolah</label><input id="sKod" value="${esc(s.KodSekolah)}"></div>
     </div>
     <div class="row">
@@ -4043,7 +4339,7 @@ function tUmum(){
     <h3 style="margin-top:20px">Logo Sekolah</h3>
     <div class="row" style="align-items:center">
       <img class="logo-prev" id="sLogo" alt="Logo sekolah" width="110" height="110" src="${S.logo||DEF_LOGO}" style="flex:0 0 110px">
-      <div>${(s.IkutPortal||{}).logo?'<div class="info">Logo sekolah diurus oleh <b>Portal SMKJD</b> dan dikemas kini secara automatik. Tukar logo di portal.</div>':`<input type="file" id="sLogoIn" aria-label="Pilih fail logo sekolah" accept="image/png,image/jpeg,image/gif,image/webp">
+      <div>${ikutPortalSet(s).logo?'<div class="info">Logo sekolah diurus oleh <b>Portal SMKJD</b> dan dikemas kini secara automatik. Tukar logo di portal.</div>':`<input type="file" id="sLogoIn" aria-label="Pilih fail logo sekolah" accept="image/png,image/jpeg,image/gif,image/webp">
         <div class="muted" style="margin-top:6px">PNG berlatar telus disyorkan. Imej akan dikecilkan secara automatik.</div>
         <button class="btn sec sm" id="sLogoDel" style="margin-top:8px">Buang logo</button>`}</div>
     </div>
@@ -4051,8 +4347,8 @@ function tUmum(){
   <div class="card"><h3>Latar Belakang Log Masuk</h3>
     <div id="bgPrev" style="height:150px;border-radius:var(--sudut);border:1px solid var(--garis);background:var(--pengepala-latar);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-shadow:0 2px 6px rgba(0,0,0,.4)">Pratonton</div>
     <div class="toolbar" style="margin-top:10px;align-items:center">
-      <input type="file" id="bgIn" aria-label="Pilih gambar latar skrin log masuk" accept="image/png,image/jpeg,image/webp" style="flex:1;min-width:200px">
-      <button class="btn sec sm" id="bgDel">Guna latar asal</button>
+      ${ikutPortalSet(s).latar?'<div class="info" style="flex:1">Gambar latar diurus oleh <b>Portal SMKJD</b> (Takwim &amp; sekolah) dan dikemas kini secara automatik.</div>':`<input type="file" id="bgIn" aria-label="Pilih gambar latar skrin log masuk" accept="image/png,image/jpeg,image/webp" style="flex:1;min-width:200px">
+      <button class="btn sec sm" id="bgDel">Guna latar asal</button>`}
     </div>
     <label for="bgOv">Kegelapan lapisan biru di atas gambar: <span id="bgOvV">${esc(s.LoginOverlay||35)}</span>%</label>
     ${medanNombor('LoginOverlay','bgOv',{jenis:'range',step:5,lain:' style="padding:0"'})}
@@ -4066,8 +4362,8 @@ function tUmum(){
         <b>Contoh kad</b><div class="muted" style="margin-top:4px">Teks dalam kad mesti mudah dibaca di atas gambar.</div></div>
     </div>
     <div class="toolbar" style="margin-top:10px;align-items:center">
-      <input type="file" id="abIn" aria-label="Pilih gambar latar keseluruhan sistem" accept="image/png,image/jpeg,image/webp" style="flex:1;min-width:200px">
-      <button class="btn sec sm" id="abDel">Guna latar asal</button>
+      ${ikutPortalSet(s).latar?'<div class="info" style="flex:1">Gambar latar diurus oleh <b>Portal SMKJD</b> (Takwim &amp; sekolah) dan dikemas kini secara automatik.</div>':`<input type="file" id="abIn" aria-label="Pilih gambar latar keseluruhan sistem" accept="image/png,image/jpeg,image/webp" style="flex:1;min-width:200px">
+      <button class="btn sec sm" id="abDel">Guna latar asal</button>`}
     </div>
     <label for="abOv">Kekaburan lapisan di atas gambar (supaya teks mudah dibaca): <span id="abOvV">${esc(s.AppOverlay||60)}</span>%</label>
     ${medanNombor('AppOverlay','abOv',{jenis:'range',step:5,lain:' style="padding:0"'})}
@@ -4127,7 +4423,7 @@ function tUmum(){
       ?`<b>Kitaran 1:</b> ke-1 – ke-${a} <b>Ringan</b> · ke-${a+1} – ke-${a+b} <b>Sederhana</b> · ke-${a+b+1}${c>1?' – ke-'+L:''} <b>Berat</b><br><b>Kitaran 2:</b> ke-${L+1} – ke-${L+a} <b>Ringan</b> · ke-${L+a+1} – ke-${L+a+b} <b>Sederhana</b> · ke-${L+a+b+1}${c>1?' – ke-'+(2*L):''} <b>Berat</b> · dan seterusnya.<br>Rekod tidak bermula semula setiap tahun; kiraan dibawa hingga murid tamat persekolahan.`
       :`Ke-1 hingga ke-${a}: <b>Ringan</b> · ke-${a+1} hingga ke-${a+b}: <b>Sederhana</b> · ke-${a+b+1} dan seterusnya: <b>Berat</b>`; };
   $('#sA').oninput=prev; $('#sB').oninput=prev; $('#sC').oninput=prev; $('#sSkop').onchange=prev; prev();
-  if((s.IkutPortal||{}).sesi){   // 17.51: sesi tingkatan & loceng diurus oleh portal
+  if(dikunciPortal(s,'SesiTingkatan')){   // 17.51: sesi tingkatan & loceng diurus oleh portal
     ['#sLP','#sLT'].forEach(q=>{ const e=$(q); if(e){ e.disabled=true; e.title='Diurus oleh Portal SMKJD'; } }); document.querySelectorAll('#tBody select[data-st]').forEach(e=>{ e.disabled=true; e.title='Diurus oleh Portal SMKJD'; });
     const r0=$('#sLP')&&$('#sLP').closest('.row'); if(r0) r0.insertAdjacentHTML('afterend','<div class="muted" style="margin:-4px 0 8px">Sesi tingkatan dan waktu loceng diurus oleh <b>Portal SMKJD</b>.</div>');
   }
@@ -4157,7 +4453,7 @@ function tUmum(){
     $('#bgPrev').style.backgroundImage = d?`linear-gradient(160deg,rgba(11,29,77,${o}),rgba(29,63,148,${Math.max(0,o-.1)})), url("${d}")`:'none'; };
   if(S.set.LoginBgId && LS.get('dm_bg_id')!==S.set.LoginBgId){ applyLoginBg(S.set.LoginBgId,S.set.LoginOverlay).then(bgShow); } else bgShow();
   $('#bgOv').oninput=()=>{ $('#bgOvV').textContent=$('#bgOv').value; bgShow(); LS.set('dm_bg_ov',$('#bgOv').value); };
-  $('#bgIn').onchange=async e=>{
+  if($('#bgIn')) $('#bgIn').onchange=async e=>{
     const f=e.target.files[0]; if(!f) return;
     try{
       toast('Memuat naik gambar…');
@@ -4168,7 +4464,7 @@ function tUmum(){
     }catch(err){ toast(err.message,'err'); }
     e.target.value='';
   };
-  $('#bgDel').onclick=async()=>{
+  if($('#bgDel')) $('#bgDel').onclick=async()=>{
     if(!await ask('Buang gambar latar dan guna latar asal?','Buang')) return;
     try{ await api('removeLoginBg'); S.set.LoginBgId=''; LS.del('dm_bg'); LS.del('dm_bg_id'); setLoginBg('',0); bgShow(); toast('Latar asal digunakan.','ok'); }
     catch(e){ toast(e.message,'err'); }
@@ -4179,7 +4475,7 @@ function tUmum(){
     $('#abPrevImg').style.backgroundImage=d?`linear-gradient(${c},${c}), url("${d}")`:'none'; };
   if(S.set.AppBgId && LS.get('dm_abg_id')!==S.set.AppBgId){ applyAppBg(S.set.AppBgId,S.set.AppOverlay).then(abShow); } else abShow();
   $('#abOv').oninput=()=>{ $('#abOvV').textContent=$('#abOv').value; abShow(); if(LS.get('dm_abg')&&S.set.AppBgId) setAppBg(LS.get('dm_abg'),$('#abOv').value); };
-  $('#abIn').onchange=async e=>{
+  if($('#abIn')) $('#abIn').onchange=async e=>{
     const f=e.target.files[0]; if(!f) return;
     try{
       toast('Memuat naik gambar…');
@@ -4190,7 +4486,7 @@ function tUmum(){
     }catch(err){ toast(err.message,'err'); }
     e.target.value='';
   };
-  $('#abDel').onclick=async()=>{
+  if($('#abDel')) $('#abDel').onclick=async()=>{
     if(!await ask('Buang gambar latar sistem dan guna latar asal?','Buang')) return;
     try{ await api('removeAppBg'); S.set.AppBgId=''; LS.del('dm_abg'); LS.del('dm_abg_id'); setAppBg('',0); abShow(); toast('Latar asal sistem digunakan.','ok'); }
     catch(e){ toast(e.message,'err'); }
@@ -4480,9 +4776,8 @@ function pickFile(handler){
   fi.click();
 }
 async function readSheet(file){
-  await needXLSX();
-  const wb=XLSX.read(await file.arrayBuffer());
-  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+  const wb=await ImportKongsi.bukaBuku(file,{muat:needXLSX});   // seni bina 12: ImportKongsi (blok kongsi)
+  return ImportKongsi.baris(wb,0,{grid:true})||[];
 }
 function mapCols(aoa,defs){
   for(let i=0;i<Math.min(aoa.length,10);i++){
@@ -4922,7 +5217,7 @@ function tCuti(){
     $('#cB').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{ L.splice(+b.dataset.x,1); draw(); });
   };
   draw();
-  if((S.set.IkutPortal||{}).takwim){   // 17.50: senarai cuti diurus oleh portal
+  if(dikunciPortal(S.set,'CutiSekolah')){   // 17.50: senarai cuti diurus oleh portal
     $('#cB').querySelectorAll('input').forEach(el=>el.disabled=true); $('#cB').querySelectorAll('[data-x]').forEach(b=>b.remove()); $('#cAdd').remove();
     $('#cB').closest('.tw').insertAdjacentHTML('beforebegin','<div class="info" style="margin-top:12px">Senarai cuti diurus oleh <b>Portal SMKJD → Takwim sekolah</b> dan dikemas kini secara automatik. Hujung minggu masih ditetapkan di sini.</div>');
   }
