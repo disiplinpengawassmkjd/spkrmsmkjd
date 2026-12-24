@@ -215,7 +215,9 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" id="favicon" href="icon-192.png">
+<!-- RUPA-PEREKODAN:MULA (jangan sunting di sini: sumber dalam blok_perekodan/, jana dengan bina_perekodan.py) -->
 <style id="app-css">
+
 /* =====================================================================
    01-gaya.css — Token reka bentuk
    Sistem Perekodan Kesalahan Ringan Murid · SMK Jalan Damai
@@ -880,6 +882,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 @keyframes barGerak{0%{left:-40%}100%{left:100%}}
 @media (prefers-reduced-motion:reduce){#splashLogo,#splash .sNama,#splash .sPortal,#splash .sBar,#splash .sBar i,#splash.keluar #splashLogo{animation:none}#splash .sBar i{left:30%}}
 </style>
+<!-- RUPA-PEREKODAN:TAMAT -->
 <style id="lewat-css">
 /* =====================================================================
    App Pintu Pagar — tambahan kepada gaya sistem (token yang sama)
@@ -965,6 +968,7 @@ html.matahari #appBg{display:none!important}   /* latar gambar dimatikan dalam m
 <div id="batBar" class="sysb hidden"></div>
 <div id="qBar" class="offb hidden"></div>
 <div id="sBar" class="sysb hidden"></div>
+<div id="vBar" class="sysb merah hidden"></div>
 <main id="view"></main>
 <div id="modal" class="modal hidden">
   <div class="modal-box">
@@ -984,6 +988,7 @@ const SEBAB_PENDEK = {'Bas lewat':'Bas','Hujan':'Hujan','Bangun lewat':'Bangun',
 /* Tetapan tablet ditetapkan dalam sistem (Tetapan → Peraturan → Lewat Hari Ini → App Pintu Pagar) */
 const TAB = () => Object.assign({ paparan:(function(){ try{ return localStorage.getItem('lwp_paparan')||'CERAH'; }catch(e){ return 'CERAH'; } })(), sesi:'AUTO', tukar:'12:00', hantarMinit:2, hantarBil:10, rehatMinit:60, bunyi:true }, (D&&D.tab)||{});
 
+/* IKON-PEREKODAN:MULA (jangan sunting di sini: sumber dalam blok_perekodan/rupa_ikon.js) */
 const ICONS={
 printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
 pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
@@ -1066,6 +1071,7 @@ function ik(n,gap){
   if(!ICONS[n]){ console.error('Ikon tiada: '+n); return ''; }
   return `<ic-w class="ic-w${gap?' gap':''}"><svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg></ic-w>`;
 }
+/* IKON-PEREKODAN:TAMAT */
 
 const $ = s => document.querySelector(s);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1105,11 +1111,27 @@ function lukisTema(){
 $('#mX').innerHTML=ik('x');
 
 /* ---------- API ---------- */
-async function api(action, data){
+/* Alamat backend: API_URL (dijana daripada blok_perekodan/tetapan.json). Jika alamat itu tidak lagi menjawab
+   (cth. deployment baharu selepas pindah akaun), tablet membaca API_URL daripada index.html di folder yang sama,
+   menyimpannya, dan mencuba semula. Jadi tablet pulih sendiri sebaik sahaja index.html dikemas kini. */
+const SAH_API = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+let API = (()=>{ const u=LS.get('api'); return SAH_API.test(u||'')?u:API_URL; })();
+let cariApiPada = 0;
+async function cariApiBaharu(){
+  if(!navigator.onLine || Date.now()-cariApiPada<300000) return false; cariApiPada=Date.now();
+  try{
+    const t=await (await fetch('index.html?_v='+Date.now(),{cache:'no-store'})).text();
+    const m=/const API_URL = '([^']+)';/.exec(t), u=m&&m[1];
+    if(!u || !SAH_API.test(u) || u===API) return false;
+    API=u; if(u===API_URL) LS.del('api'); else LS.set('api',u);
+    toast('Alamat sistem dikemas kini daripada app utama.','ok'); return true;
+  }catch(e){ return false; }
+}
+async function api(action, data, ulang){
   let r;
-  try{ r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action, data: data||{} }) }); }
-  catch(e){ const x=new Error('Tiada sambungan internet.'); x.offline=true; setTalian(false); throw x; }
-  let j; try{ j = await r.json(); }catch(e){ const x=new Error('Pelayan tidak menjawab dengan betul.'); x.offline=true; setTalian(false); throw x; }
+  try{ r = await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action, data: data||{} }) }); }
+  catch(e){ if(!ulang && await cariApiBaharu()) return api(action,data,true); const x=new Error('Tiada sambungan internet.'); x.offline=true; setTalian(false); throw x; }
+  let j; try{ j = await r.json(); }catch(e){ if(!ulang && await cariApiBaharu()) return api(action,data,true); const x=new Error('Pelayan tidak menjawab dengan betul.'); x.offline=true; setTalian(false); throw x; }
   setTalian(true);
   if(!j.ok){ const x=new Error(j.error||'Ralat'); x.code=j.code; throw x; }
   return j.data;
@@ -1237,9 +1259,30 @@ async function muatData(ringkas){
     if(!ringkas) logoDariData(r); delete r.logo;
     D = ringkas && D ? Object.assign(D, r) : r; LS.set('data', D); if(!ringkas) MM=null;
     if(r.kini){ const p=r.kini.split(/[- :]/).map(Number); beza=new Date(p[0],p[1]-1,p[2],p[3],p[4],p[5]).getTime()-Date.now(); if(Math.abs(beza)<30000) beza=0; try{ localStorage.setItem('lwp_beza',String(beza)); }catch(e){} }
+    lukisVersiMin();
     $('#sBar').classList.toggle('hidden',!D.selenggara); $('#sBar').textContent=D.selenggara?'Sistem dalam mod penyelenggaraan. Rekod disimpan dalam tab dan dihantar apabila selesai.':'';
     lukisTema(); lukisLatihan(); jam(); if(!ringkas) latar(); return true;
   }catch(e){ if(e.code==='PERANTI'){ perantiBatal(e.message); return false; } if(!D) throw e; return false; }
+}
+
+/* ---------- Versi app minimum (diisytiharkan oleh backend: appMin) ---------- */
+/* Bandingan versi (SAMA dalam Portal, SPP & Sistem Perekodan): true jika a LEBIH BAHARU daripada b. */
+function versiLebihBaharu(a, b) {
+  var x = String(a || '').split('.'), y = String(b || '').split('.');
+  for (var i = 0; i < Math.max(x.length, y.length); i++) {
+    var p = /^(\d*)(.*)$/.exec(x[i] || ''), q = /^(\d*)(.*)$/.exec(y[i] || '');
+    var na = Number(p[1] || 0), nb = Number(q[1] || 0);
+    if (na !== nb) return na > nb;
+    if (p[2] !== q[2]) return p[2] > q[2];
+  }
+  return false;
+}
+const tanpaP = v => String(v||'').replace(/^P/i,'');
+function lukisVersiMin(){
+  const el=$('#vBar'), min=D&&D.appMin, lama=!!min&&versiLebihBaharu(tanpaP(min),tanpaP(VERSI_APP));
+  el.classList.toggle('hidden',!lama);
+  el.innerHTML=lama?`${ik('alert',1)}<b>App Pintu Pagar ini versi lama (${esc(VERSI_APP)}); sistem memerlukan ${esc(min)} atau lebih baharu.</b> <button id="vMuat">Muat semula app</button>`:'';
+  if(lama) $('#vMuat').onclick=()=>location.reload();
 }
 
 /* ---------- Carian toleran ---------- */
