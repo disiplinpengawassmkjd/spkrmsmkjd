@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- PELAYAR-KONGSI:MULA (jangan sunting di sini: sumber dalam blok_pelayar/, jana dengan bina_pelayar.py) -->
 <!-- CSP dijana daripada manifest pustaka + tambahan sistem. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.googleusercontent.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.googleusercontent.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>
 /* PUSTAKA LUAR: satu-satunya tempat pustaka JavaScript luar dimuatkan.
    Interface: PustakaLuar.muat(nama) -> Promise<global pustaka>. Manifest (URL, SRI, global) dijana daripada blok_pelayar/pustaka.json;
@@ -196,26 +196,85 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mula); else mula();
 })();
 </script>
+<style id="pelayar-akses">
+/* Hormati tetapan peranti "kurangkan gerakan" (animasi, peralihan, tatal licin) */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+<script>
+/* PELAYAR KONGSI: tema ikut portal, label butang ikon, log ralat pelayar.
+   Penyesuai sistem (pilihan): window.__temaPortal('gelap'|'cerah'), window.__hantarRalat({m, s, t, u}). */
+(function () {
+  var d = document, w = window;
+  var dibingkai = false; try { dibingkai = w.top !== w; } catch (e) { dibingkai = true; }
+
+  // ---- Tema ikut portal (hanya apabila dibuka dalam bingkai portal; pilihan sendiri sistem tidak disimpan semula) ----
+  var temaPortal = null;
+  var mh = /[#&]tema=(gelap|cerah)/.exec(location.hash || '');
+  if (dibingkai && mh) temaPortal = mh[1];
+  function terapTema() { if (temaPortal && typeof w.__temaPortal === 'function') { try { w.__temaPortal(temaPortal); } catch (e) {} } }
+  w.addEventListener('message', function (e) {
+    if (e.source !== w.parent || !e.data || (e.data.portalTema !== 'gelap' && e.data.portalTema !== 'cerah')) return;
+    temaPortal = e.data.portalTema; terapTema();
+  });
+
+  // ---- Label untuk butang/pautan ikon sahaja (pembaca skrin) ----
+  function labelIkon(akar) {
+    var L = (akar || d).querySelectorAll('button:not([aria-label]):not([aria-labelledby]),a[href]:not([aria-label]):not([aria-labelledby]),[role="button"]:not([aria-label]):not([aria-labelledby])');
+    for (var i = 0; i < L.length; i++) {
+      var el = L[i]; if ((el.textContent || '').trim()) continue;
+      var t = el.getAttribute('title') || el.getAttribute('data-tip') || '';
+      if (!t) { var im = el.querySelector('img[alt]'); if (im) t = im.getAttribute('alt'); }
+      if (t) el.setAttribute('aria-label', t);
+    }
+  }
+  var tLabel = null;
+  function jadualLabel() { if (tLabel) return; tLabel = setTimeout(function () { tLabel = null; labelIkon(d); }, 400); }
+
+  // ---- Log ralat pelayar: dihantar senyap kepada backend sistem, maksimum 5 setiap pembukaan ----
+  var dihantar = {}, bil = 0;
+  function laporRalat(m, sumber, timbunan) {
+    m = String(m || '').slice(0, 300);
+    if (!m || /^Script error\.?$/i.test(m) || /ResizeObserver loop/i.test(m) || dihantar[m] || bil >= 5) return;
+    if (typeof w.__hantarRalat !== 'function') return;
+    dihantar[m] = 1; bil++;
+    var r = { m: m, s: String(sumber || '').replace(/^.*\//, '').slice(0, 120), t: String(timbunan || '').split('\n').slice(0, 4).join(' | ').slice(0, 600), u: location.pathname.replace(/^.*\//, '') || 'index.html', a: navigator.userAgent.slice(0, 160) };
+    setTimeout(function () { try { w.__hantarRalat(r); } catch (e) {} }, 1500);
+  }
+  w.addEventListener('error', function (e) { if (e && e.message) laporRalat(e.message, (e.filename || '') + ':' + (e.lineno || 0), e.error && e.error.stack); });
+  w.addEventListener('unhandledrejection', function (e) { var x = e && e.reason; laporRalat('Promise: ' + (x && x.message ? x.message : String(x)), '', x && x.stack); });
+
+  function mula() {
+    terapTema(); labelIkon(d);
+    try { new MutationObserver(jadualLabel).observe(d.body, { childList: true, subtree: true }); } catch (e) {}
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mula); else mula();
+  w.addEventListener('load', function () { terapTema(); setTimeout(terapTema, 1500); });
+})();
+</script>
 <!-- PELAYAR-KONGSI:TAMAT -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!--
   LEWAT HARI INI — App Pintu Pagar (Sistem Perekodan Kesalahan Ringan Murid SMKJD)
-  Versi P5.1 · memerlukan Code.gs 17.44 atau lebih baharu. Tablet hanya untuk menanda murid lewat:
+  Versi P5.4 · memerlukan Code.gs 17.44 atau lebih baharu. Tablet hanya untuk menanda murid lewat:
   semua tetapan (paparan, sesi, hantar automatik, bunyi …) dibuat dalam sistem: Tetapan → Peraturan → Lewat Hari Ini.
   Pasang: simpan fail ini sebagai lewat.html di folder GitHub Pages yang SAMA dengan index.html,
-          bersama manifest-lewat.json. Ikon, logo.png dan sw.js dikongsi dengan app utama.
+          bersama manifest-lewat.json dan ikon sendiri (lewat-favicon.png, lewat-apple-touch-icon.png,
+          lewat-ikon-192.png, lewat-ikon-512.png, lewat-ikon-maskable-512.png). logo.png dan sw.js dikongsi dengan app utama.
   Rupa (warna, fon, butang, kad, ikon, tema cerah/gelap) disalin daripada index.html 17.41 supaya sama dengan sistem.
   Jika URL backend ditukar, kemas kini API_URL di bawah (sama seperti dalam index.html).
 -->
 <title>Lewat Hari Ini</title>
 <link rel="manifest" href="manifest-lewat.json">
-<meta name="theme-color" content="#14295f">
+<meta name="theme-color" content="#1e3a8a">
 <script>try{var t=localStorage.getItem('lwp_paparan');if(t==='GELAP')document.documentElement.dataset.theme='dark';if(t==='TERANG')document.documentElement.classList.add('matahari');}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" id="favicon" href="icon-192.png">
+<link rel="apple-touch-icon" href="lewat-apple-touch-icon.png">
+<link rel="icon" id="favicon" type="image/png" href="lewat-favicon.png">
 <!-- RUPA-PEREKODAN:MULA (jangan sunting di sini: sumber dalam blok_perekodan/, jana dengan bina_perekodan.py) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style id="app-css">
 
 /* =====================================================================
@@ -226,7 +285,7 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
    Peraturan CSS lain hanya merujuk token ini (var(--…)); tiada nilai hex,
    px fon atau bayang ditulis terus dalam komponen.
 
-   Hala tuju: sistem pejabat sekolah yang padat dan rata.
+   Hala tuju: rupa induk SPP (warna jenama, fon Fraunces + Plus Jakarta Sans, sudut 8–12 px), padat dan rata.
      · warna rata, tiada gradien, tiada kesan kaca (backdrop-filter)
      · garis nipis menggantikan bayang; bayang hanya untuk tetingkap timbul
      · sudut kecil (2–6 px); bentuk pil hanya untuk lencana kiraan
@@ -242,12 +301,12 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
 
 :root {
   /* ---------- 1. Warna jenama (daripada logo SMKJD) ---------- */
-  --jenama:            #1d3f94;   /* biru logo — butang utama, pautan, menu aktif */
-  --jenama-gelap:      #14295f;   /* teks tajuk berjenama, latar gelap */
-  --jenama-hover:      #14295f;   /* hover butang utama */
-  --jenama-lembut:     #e8edf8;   /* latar baris/menu terpilih */
+  --jenama:            #1e3a8a;   /* biru jenama SPP — butang utama, pautan, menu aktif */
+  --jenama-gelap:      #172e6e;   /* teks tajuk berjenama, latar gelap */
+  --jenama-hover:      #172e6e;   /* hover butang utama */
+  --jenama-lembut:     #eff6ff;   /* latar baris/menu terpilih */
   --jenama-merah:      #c8161f;   /* jalur nipis pengepala sahaja (identiti) */
-  --jenama-kuning:     #f2c200;   /* jalur nipis pengepala sahaja (identiti) */
+  --jenama-kuning:     #e8b84b;   /* jalur nipis pengepala sahaja (identiti) */
 
   /* ---------- 2. Permukaan & teks ---------- */
   --latar:             #f4f5f7;   /* latar halaman — rata, tanpa gradien */
@@ -260,7 +319,7 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   --teks-lemah:        #556070;   /* label kecil, maklumat sekunder */
   --teks-songsang:     #ffffff;   /* teks atas --jenama / --jenama-gelap */
   --fokus:             #2f6fde;   /* gelang fokus papan kekunci */
-  --pengepala-latar:   #14295f;   /* jalur pengepala atas — warna rata */
+  --pengepala-latar:   #1e3a8a;   /* jalur pengepala atas — warna rata */
   --pengepala-teks:    #ffffff;
 
   /* ---------- 3. Warna bermakna: tahap kesalahan ---------- */
@@ -277,11 +336,12 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   --berjaya:           #1e7a3a;   --berjaya-latar:    #e6f4ea;
   --amaran:            #8a5300;   --amaran-latar:     #fff4d6;
   --ralat:             #b3191f;   --ralat-latar:      #fbe7e8;
-  --info:              #1d3f94;   --info-latar:       #e8edf8;
+  --info:              #1e3a8a;   --info-latar:       #eff6ff;
   --bahaya:            #b3191f;   /* butang Padam — teks merah, bukan blok merah bercahaya */
 
   /* ---------- 5. Fon ---------- */
-  --fon:        system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fon:        "Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --fon-tajuk:  Fraunces, Georgia, "Times New Roman", serif;   /* tajuk, seperti SPP */
   --fon-angka:  var(--fon);       /* angka jadual menggunakan font-variant-numeric: tabular-nums */
   --fon-cetak:  Arial, Helvetica, sans-serif;   /* cetakan kekal seperti sekarang */
 
@@ -315,9 +375,9 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   --lebar-maks:     1280px;
 
   /* ---------- 7. Sudut, garis, bayang ---------- */
-  --sudut-kecil:  2px;    /* lencana tahap */
-  --sudut:        4px;    /* input, butang, kad (sekarang 14–22px) */
-  --sudut-besar:  6px;    /* tetingkap timbul */
+  --sudut-kecil:  4px;    /* lencana tahap */
+  --sudut:        8px;    /* input, butang, kad (sekarang 14–22px) */
+  --sudut-besar:  12px;    /* tetingkap timbul */
   --sudut-pil:    999px;  /* HANYA lencana kiraan pada menu */
 
   --garis-tebal:  1px;
@@ -797,8 +857,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 /* ---------- Dokumen cetakan rasmi ---------- */
 #printArea{display:none}
 .pd{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:10pt;line-height:1.38;padding:0 2px}
-.pd-lh{display:flex;align-items:center;gap:16px;padding-bottom:8px;border-bottom:3px solid #1d3f94;position:relative;margin-bottom:10px}
-.pd-lh::after{content:"";position:absolute;left:0;right:0;bottom:-6px;border-bottom:1px solid #1d3f94}
+.pd-lh{display:flex;align-items:center;gap:16px;padding-bottom:8px;border-bottom:3px solid #1e3a8a;position:relative;margin-bottom:10px}
+.pd-lh::after{content:"";position:absolute;left:0;right:0;bottom:-6px;border-bottom:1px solid #1e3a8a}
 .pd-lh img{width:74px;height:82px;object-fit:contain;flex:0 0 auto}
 .pd-lh .tx{flex:1;text-align:center;padding-right:74px}
 .pd-sch{font-size:14pt;font-weight:700;color:#0b1d4d;text-transform:uppercase;letter-spacing:.4px;line-height:1.2}
@@ -807,7 +867,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 .pd-sub{text-align:center;font-size:10pt;margin-bottom:4px}
 .pd-meta{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:9.5pt}
 .pd-meta td{padding:2px 4px;vertical-align:top}.pd-meta td.k{width:17%;font-weight:700;white-space:nowrap}.pd-meta td.s{width:2%}
-.pd h4{font-size:10pt;margin:16px 0 6px;color:#0b1d4d;text-transform:uppercase;letter-spacing:.3px;border-left:4px solid #1d3f94;padding-left:7px;break-after:avoid}
+.pd h4{font-size:10pt;margin:16px 0 6px;color:#0b1d4d;text-transform:uppercase;letter-spacing:.3px;border-left:4px solid #1e3a8a;padding-left:7px;break-after:avoid}
 .pd-tbl{width:100%;border-collapse:collapse;font-size:9pt}
 .pd-tbl th,.pd-tbl td{border:1px solid #7a8394;padding:4px 6px;vertical-align:top;text-align:left}
 .pd-tbl th{background:#dfe7f8;color:#0b1d4d;font-weight:700;font-size:8.5pt;text-transform:uppercase}
@@ -825,7 +885,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 .pd .heat{font-size:8pt}.pd .heat td,.pd .heat th{border:1px solid #9aa3b5;padding:3px}
 .rum .pd-tbl{font-size:8.5pt}.rum h4{margin:10px 0 4px}.rum .pd-sign{margin-top:18px}
 .lines div{border-bottom:1px dotted #000;height:20px}
-.pd-tbl tr.grp td{border-top:2px solid #1d3f94}
+.pd-tbl tr.grp td{border-top:2px solid #1e3a8a}
 .pd-sm{font-size:8pt}.pd-sm th{font-size:7.5pt}.pd-sm td,.pd-sm th{padding:3px 4px}
 .pd-in{width:100%;border-collapse:collapse}.pd-in td{border:0;border-bottom:1px dotted #9aa3b5;padding:3px 3px;vertical-align:top}.pd-in tr:last-child td{border-bottom:0}
 .fill{margin-top:9px;display:flex;gap:4px;align-items:flex-end;white-space:nowrap}.fill .dl{flex:1;border-bottom:1px dotted #000;min-width:40px;height:12px}
@@ -881,6 +941,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 @keyframes teksMasuk{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes barGerak{0%{left:-40%}100%{left:100%}}
 @media (prefers-reduced-motion:reduce){#splashLogo,#splash .sNama,#splash .sPortal,#splash .sBar,#splash .sBar i,#splash.keluar #splashLogo{animation:none}#splash .sBar i{left:30%}}
+/* Tajuk berserif seperti SPP */
+.hero h2,.login-box h2,.wel-nama,#splash .sNama,.modal-head h3,.pov-head h3{font-family:var(--fon-tajuk);font-weight:600;letter-spacing:-.01em}
 </style>
 <!-- RUPA-PEREKODAN:TAMAT -->
 <style id="lewat-css">
@@ -955,10 +1017,11 @@ html.matahari .lwM b{font-size:18px}
 html.matahari #appBg{display:none!important}   /* latar gambar dimatikan dalam mod cahaya matahari supaya kontras maksimum */
 @media(max-width:900px){.lwTx,#hdU span{display:none}#hdU br:first-of-type{display:none}.brand small{-webkit-line-clamp:1!important}.topbar{gap:8px;padding-left:10px;padding-right:10px}}
 </style>
+<style id="logo-sistem-css">/* Logo sistem di sebelah logo sekolah (24 Dis 2026) */.duo-logo{display:flex;align-items:center;justify-content:center;gap:16px}.duo-garis{display:block;flex:none;width:1.5px;align-self:stretch;margin:10px 0;background:currentColor;opacity:.22;border-radius:1px}.duo-garis.terang{background:#fff;opacity:.35}.logo-sistem{flex:none;display:block}.topbar .duo-garis,.duo-kecil .duo-garis{align-self:center;height:28px;margin:0}.topbar .logo-sistem,.duo-kecil .logo-sistem{border-radius:50%;box-shadow:0 0 0 1.5px rgba(232,184,75,.9)}@media(max-width:480px){.topbar .duo-garis{display:none}.topbar .logo-sistem{width:32px;height:32px}}@media print{.logo-sistem,.duo-garis{display:none!important}}</style>
 </head>
 <body>
 <header class="topbar">
-  <img id="hdLogo" alt="Logo">
+  <img id="hdLogo" alt="Logo"><i class="duo-garis"></i><svg class="logo-sistem" viewBox="0 0 256 256" width="40" height="40" role="img" aria-label="Logo SPKRM Lewat" xmlns="http://www.w3.org/2000/svg"><circle cx="128" cy="128" r="124" fill="#1e3a8a"/><g transform="translate(128 128) scale(1.08) translate(-128 -134)"><circle cx="128" cy="132" r="64" stroke="#fff" fill="none" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><path d="M128 68 A64 64 0 0 1 183.43 100" stroke="#e8b84b" fill="none" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><path d="M128 132 V96 M128 132 L154 147" stroke="#fff" fill="none" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
   <div class="brand"><b id="hdSek">Lewat Hari Ini</b><small id="hdSub">App Pintu Pagar</small></div>
   <span class="lwSt" id="hdSt"></span>
   <span class="jam" id="hdJam"></span>
@@ -982,7 +1045,7 @@ html.matahari #appBg{display:none!important}   /* latar gambar dimatikan dalam m
 <script>
 'use strict';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const VERSI_APP = 'P5.1';
+const VERSI_APP = 'P5.4';
 const SEBAB = ['Bas lewat','Hujan','Bangun lewat','Masalah kenderaan','Urusan keluarga','Lain-lain'];
 const SEBAB_PENDEK = {'Bas lewat':'Bas','Hujan':'Hujan','Bangun lewat':'Bangun','Masalah kenderaan':'Kenderaan','Urusan keluarga':'Keluarga','Lain-lain':'Lain'};
 /* Tetapan tablet ditetapkan dalam sistem (Tetapan → Peraturan → Lewat Hari Ini → App Pintu Pagar) */
@@ -1222,7 +1285,7 @@ function pasangLogo(src){
   const img=$('#hdLogo'); if(!img) return;
   img.onerror=function(){ if(this.dataset.s==='2') return; if(this.dataset.s==='1'){ this.dataset.s='2'; this.src=SVG_LOGO; } else { this.dataset.s='1'; this.src='logo.png'; } };
   delete img.dataset.s; img.src=src||'logo.png';
-  if(src) $('#favicon').href=src;
+  // P5.3: ikon tab kekal logo SPKRM (Lewat); logo sekolah hanya dalam pengepala.
 }
 function logoDariData(d){
   if(!d) return;
@@ -1586,6 +1649,7 @@ mula();
 </script>
 <script>
 // Perisai: pengawas bertugas (null = belum mula tugas). Tera air memaparkan nama dan ID pengawas bertugas.
+window.__hantarRalat = function (r) { try { r.peranti = (D && D.peranti) || ''; api('logRalat', r).catch(() => {}); } catch (e) {} };
 window.__perisaiJenama = function () { var i = document.getElementById('hdLogo'); return { logo: (i && i.src) || 'logo.png', nama: 'Lewat Hari Ini · App Pintu Pagar' }; };
 window.__perisaiPengguna = function () { return (typeof T !== 'undefined' && T) ? { nama: T.nama || '', id: T.pengawasId || '', admin: false } : null; };
 </script>
