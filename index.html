@@ -216,6 +216,7 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
 <meta name="apple-mobile-web-app-title" content="Rekod Kesalahan">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" id="favicon" href="icon-192.png">
+<!-- RUPA-PEREKODAN:MULA (jangan sunting di sini: sumber dalam blok_perekodan/, jana dengan bina_perekodan.py) -->
 <style id="app-css">
 
 /* =====================================================================
@@ -882,6 +883,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 @keyframes barGerak{0%{left:-40%}100%{left:100%}}
 @media (prefers-reduced-motion:reduce){#splashLogo,#splash .sNama,#splash .sPortal,#splash .sBar,#splash .sBar i,#splash.keluar #splashLogo{animation:none}#splash .sBar i{left:30%}}
 </style>
+<!-- RUPA-PEREKODAN:TAMAT -->
 </head>
 <body>
 
@@ -991,7 +993,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.44a';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.45';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -1012,6 +1014,7 @@ const $ = s => document.querySelector(s);
 /* =====================================================================
    IKON PROFESIONAL (SVG garis) — menggantikan emoji secara automatik
    ===================================================================== */
+/* IKON-PEREKODAN:MULA (jangan sunting di sini: sumber dalam blok_perekodan/rupa_ikon.js) */
 const ICONS={
 printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
 pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
@@ -1094,6 +1097,7 @@ function ik(n,gap){
   if(!ICONS[n]){ console.error('Ikon tiada: '+n); return ''; }
   return `<ic-w class="ic-w${gap?' gap':''}"><svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg></ic-w>`;
 }
+/* IKON-PEREKODAN:TAMAT */
 /** Kandungan HTML statik halaman: ikon diletakkan sekali semasa dimuatkan. */
 document.querySelectorAll('[data-ik]').forEach(el=>{ el.insertAdjacentHTML('afterbegin',ik(el.dataset.ik,el.dataset.ikGap)); });
 /* Aksesibiliti: beri nama kepada medan borang yang tiada label terikat (label bersebelahan, pemegang tempat atau kotak pilih dalam jadual) */
