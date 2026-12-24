@@ -1056,7 +1056,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.48';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.49';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -2244,7 +2244,7 @@ function bootCached(){
 function bootData(d,opt){
   opt=opt||{};
   S.laluan=d.laluan||null; S.skema=d.skema||null; S.versiKod=d.versiKod||''; S.user=d.user; S.set=d.settings||{}; applyAppBg(S.set.AppBgId, S.set.AppOverlay||60); S.logo=d.logo; S.kelas=d.kelas; S.murid=d.murid; S.muridArkib=d.muridArkib||[];
-  S.pengawasSpp=d.pengawasSpp||{}; S.indukPortal=d.indukPortal||null; document.body.classList.toggle('induk-portal',!!S.indukPortal); S.kes=d.kesalahan; S.users=d.users||[]; S.jawatan=d.jawatan||[]; S.tindakanBuka=d.tindakanBuka||0; S.tertunggak=d.tertunggak||0; S.moeisBelum=d.moeisBelum||0; S.tahunArkib=d.tahunArkib||[]; S.akhirTahun=d.akhirTahun||null; S.menunggu=d.menunggu||0; S.kesKerap=d.kesKerap||[]; S.lewat=d.lewat||{n:Number(S.set.LewatSetiap)||3,sebab:[],kesId:'',menunggu:0};
+  S.pengawasSpp=d.pengawasSpp||{}; S.indukPortal=d.indukPortal||null; document.body.classList.toggle('induk-portal',!!S.indukPortal); S.kes=d.kesalahan; S.users=d.users||[]; S.aksesSpp=d.aksesSpp||null; S.jawatan=d.jawatan||[]; S.tindakanBuka=d.tindakanBuka||0; S.tertunggak=d.tertunggak||0; S.moeisBelum=d.moeisBelum||0; S.tahunArkib=d.tahunArkib||[]; S.akhirTahun=d.akhirTahun||null; S.menunggu=d.menunggu||0; S.kesKerap=d.kesKerap||[]; S.lewat=d.lewat||{n:Number(S.set.LewatSetiap)||3,sebab:[],kesId:'',menunggu:0};
   document.body.classList.toggle('latihan',!!S.latihan); $('#latBar').classList.toggle('hidden',!S.latihan); renderOffBar(); renderSysBar(); lastAct=Date.now();
   applyBrand(S.set.NamaSekolah,S.set.NamaSistem,S.logo);
   $('#hdUser').textContent=S.user.Nama; $('#hdRole').textContent=jawatanUser(); $('#hdRole').title=roleName(S.user);
@@ -4525,7 +4525,7 @@ async function importMuridFile(file){
 function tUsers(role){
   const isG=role==='GURU', isD=role==='DATA', title=isG?'Guru':isD?'Pengurus Data Murid':'Pengawas';
   const list=S.users.filter(u=>u.Peranan===role).sort((a,b)=>a.Nama.localeCompare(b.Nama));
-  $('#tBody').innerHTML = `
+  $('#tBody').innerHTML = (role==='PENGAWAS'?kadAksesSpp():'')+`
   <div class="card"><h3>Akses ${title} (${list.length})</h3>
     <div class="info" style="margin-bottom:12px">${isD
       ?'Akaun <b>Pengurus Data Murid</b> hanya boleh mengurus <b>senarai murid</b> (tambah, import Excel, edit, arkib, pulih) dan <b>kelas</b> (tambah, tukar nama, naik kelas). Akaun ini <b>tidak</b> boleh melihat rekod kesalahan, laporan atau tetapan lain. Sesuai untuk kerani / setiausaha data pada awal tahun.'
@@ -4540,7 +4540,7 @@ function tUsers(role){
       <button class="btn grn" id="uImp">${ik('up',1)}Import dari Excel</button>`}
     </div>
     <div class="tw"><table class="tbl"><thead><tr><th style="width:32px"><input type="checkbox" id="uAll" aria-label="Pilih semua akaun" ${list.some(u=>u.ID!==S.user.ID)?'':'disabled'}></th><th>Nama</th><th>Jawatan</th><th>ID Log Masuk</th>${isG?'<th>Pentadbir</th>':''}<th>Status</th><th></th></tr></thead><tbody>
-    ${list.length?list.map(u=>`<tr><td>${u.ID!==S.user.ID?`<input type="checkbox" class="uChk" value="${esc(u.ID)}" aria-label="Pilih ${esc(u.Nama)}">`:''}</td><td>${esc(u.Nama)}${u.ID===S.user.ID?' <span class="muted">(anda)</span>':''}</td><td>${isD?'Pengurus Data Murid':u.Jawatan?esc(u.Jawatan):'<span class="muted">—</span>'}</td><td>${esc(u.Login)}${u.Emel?`<div class="muted">${esc(u.Emel)}</div>`:''}</td>
+    ${list.length?list.map(u=>`<tr><td>${u.ID!==S.user.ID?`<input type="checkbox" class="uChk" value="${esc(u.ID)}" aria-label="Pilih ${esc(u.Nama)}">`:''}</td><td>${esc(u.Nama)}${u.ID===S.user.ID?' <span class="muted">(anda)</span>':''}${u.SumberSPP?` <span class="badge b-pengawas" title="Diurus automatik daripada Sistem Pengurusan Pengawas (ID ${esc(u.SumberSPP)}). Log masuk melalui Portal SMKJD.">SPP</span>`:''}</td><td>${isD?'Pengurus Data Murid':u.Jawatan?esc(u.Jawatan):'<span class="muted">—</span>'}</td><td>${esc(u.Login)}${u.Emel?`<div class="muted">${esc(u.Emel)}</div>`:''}</td>
       ${isG?`<td>${u.Pentadbir==='YA'?'<span class="badge b-on">Ya</span>':'<span class="muted">—</span>'}</td>`:''}
       <td>${u.Aktif==='YA'?'<span class="badge b-Ringan">Aktif</span>':'<span class="badge b-off">Tidak aktif</span>'}${u.TukarKL==='YA'?' <span class="badge b-PROSES">Belum tukar KL</span>':''}</td>
       <td class="right nowrap"><button class="btn sm sec" data-ed="${esc(u.ID)}">Edit</button>${u.ID!==S.user.ID?` <button class="btn sm red" data-del="${esc(u.ID)}">Padam</button>`:''}</td></tr>`).join('')
@@ -4548,6 +4548,7 @@ function tUsers(role){
     </tbody></table></div>
   </div>`;
   $('#uAdd').onclick=()=>userForm(null,role);
+  if(role==='PENGAWAS') pasangAksesSpp(role);
   // Padam pukal
   const PU=pilihanPukal('#tBody',{kotak:'.uChk',semua:'#uAll',padaUbah:n=>{ $('#uBulkN').textContent=n; $('#uBulk').classList.toggle('hidden',!n); }}).pasang();
   $('#uBulk').onclick=async()=>{
@@ -4588,6 +4589,31 @@ function tUsers(role){
       if(r.ralat.length) setTimeout(()=>modal('Catatan Import',`<div style="max-height:300px;overflow:auto" class="muted">${r.ralat.map(esc).join('<br>')}</div>`),50);
     }catch(e){ toast(e.message,'err'); }
   });
+}
+/* ---------- Akaun pengawas automatik daripada SPP (17.49) ---------- */
+function kadAksesSpp(){
+  const a=S.aksesSpp; if(!a) return '';
+  const tajuk=`<h3>${ik('users',1)}Akaun automatik daripada SPP</h3>`;
+  if(!a.ada) return `<div class="card">${tajuk}<div class="info">Senarai pengawas daripada Sistem Pengurusan Pengawas (SPP) belum diterima. Portal SMKJD menghantarnya setiap jam selepas SPP dan sistem ini disambungkan di <b>Portal → Integrasi</b>.</div></div>`;
+  const pilih=new Set((a.pilih||[]).map(x=>x.toLowerCase()));
+  const L=a.jawatan.slice(); (a.pilih||[]).forEach(p=>{ if(!L.some(j=>j.nama.toLowerCase()===p.toLowerCase())) L.push({nama:p,bil:0,tanpaPortal:0}); });
+  const tp=L.filter(j=>pilih.has(j.nama.toLowerCase())).reduce((n,j)=>n+j.tanpaPortal,0);
+  return `<div class="card">${tajuk}
+    <div class="info" style="margin-bottom:12px">Tanda jawatan SPP yang diberi akses. Setiap pengawas aktif SPP yang memegang jawatan itu diberi akaun di sini secara automatik, dengan <b>jawatan yang sama nama</b> (jawatan baharu dicipta dengan kebenaran jawatan <b>Pengawas</b>; ubah di tab ${ik('award',1)}Jawatan jika perlu). Pengawas log masuk melalui <b>Portal SMKJD</b> sahaja.<br>Akaun dinyahaktif sendiri apabila jawatan tidak lagi ditanda, pengawas bertukar jawatan atau tidak aktif dalam SPP. Senarai dikemas kini setiap jam.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px;margin-bottom:12px">${L.map((j,i)=>`<label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:400"><input type="checkbox" class="aspChk" value="${esc(j.nama)}" ${pilih.has(j.nama.toLowerCase())?'checked':''} style="width:auto;height:auto"><span>${esc(j.nama)} <span class="muted">(${j.bil})</span></span></label>`).join('')}</div>
+    ${tp?`<div class="err" style="margin-bottom:10px">${tp} pengawas dalam jawatan bertanda belum ada akaun Portal SMKJD. Akaun mereka dicipta selepas akaun portal dipautkan dalam SPP.</div>`:''}
+    <div class="toolbar" style="margin:0"><button class="btn" id="aspSimpan">${ik('check',1)}Simpan pilihan</button><span class="muted">${a.akaun} akaun aktif diurus daripada SPP</span></div>
+  </div>`;
+}
+function pasangAksesSpp(role){
+  const b=$('#aspSimpan'); if(!b) return;
+  b.onclick=async()=>{
+    const L=[...document.querySelectorAll('.aspChk:checked')].map(x=>x.value);
+    if(!await ask(L.length?`Beri akaun kepada pengawas SPP berjawatan:<br><b>${L.map(esc).join(', ')}</b>?<br><span class="muted">Akaun automatik bagi jawatan lain akan dinyahaktif.</span>`:'Tiada jawatan ditanda. Semua akaun automatik daripada SPP akan dinyahaktif. Teruskan?','Simpan','grn')) return;
+    try{ const r=await api('simpanAksesSpp',{jawatan:L}); S.aksesSpp=r.aksesSpp; S.users=r.users; S.jawatan=r.jawatan;
+      const h=r.hasil||{}; toast(`Disimpan: ${h.cipta||0} akaun dicipta, ${h.kemaskini||0} dikemas kini, ${h.nyahaktif||0} dinyahaktif.`,'ok'); tUsers(role); }
+    catch(e){ toast(e.message,'err'); }
+  };
 }
 function userForm(u,role){
   const isG=role==='GURU';
