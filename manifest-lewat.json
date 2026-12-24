@@ -1,19 +1,17 @@
 {
   "id": "./lewat.html",
-  "name": "Lewat Hari Ini – Pintu Pagar",
-  "short_name": "Lewat",
-  "description": "Rekod murid lewat di pintu pagar (Sistem Perekodan Kesalahan Ringan Murid)",
+  "name": "SPKRM Lewat · Pintu Pagar",
+  "short_name": "SPKRM Lewat",
+  "description": "App Pintu Pagar SMK Jalan Damai: menanda murid lewat",
   "start_url": "./lewat.html",
-  "scope": "./lewat.html",
-  "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
-  "orientation": "any",
-  "background_color": "#14306b",
-  "theme_color": "#14306b",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1e3a8a",
+  "theme_color": "#1e3a8a",
   "lang": "ms",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "lewat-ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "lewat-ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "lewat-ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
