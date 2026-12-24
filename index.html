@@ -1056,7 +1056,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.49';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.51';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -2164,7 +2164,9 @@ $('#pwForm').onsubmit = async e=>{
   finally{ $('#pwBtn').disabled=false; }
 };
 $('#pwOut').onclick = async()=>{ try{ await api('logout'); }catch(e){} endSession(); };
-$('#btnOut').onclick = async()=>{ if(HR.bil() && !await ask(`Terdapat ${HR.bil()} rekod luar talian yang belum dihantar. Rekod ini akan dihantar apabila anda log masuk semula pada peranti ini. Log keluar juga?`,'Log Keluar')) return; try{ await api('logout'); }catch(e){} endSession(); };
+$('#btnOut').onclick = async()=>{ if(HR.bil() && !await ask(`Terdapat ${HR.bil()} rekod luar talian yang belum dihantar. Rekod ini akan dihantar apabila anda log masuk semula pada peranti ini. Log keluar juga?`,'Log Keluar')) return; try{ await api('logout'); }catch(e){} endSession(); kembaliKePortal(); };
+/* 17.51: log keluar oleh pengguna -> kembali ke Portal SMKJD (dalam bingkai: maklumkan portal; dalam tab: buka laman portal). */
+function kembaliKePortal(){ try{ const G=window.__portalGerbang__, url=G&&G.url?G.url():''; if(window.parent&&window.parent!==window){ window.__PORTAL_MASUK__=false; window.parent.postMessage({portal:'keluar'},'*'); return; } if(url) location.replace(url); }catch(e){} }
 
 function salamMasa(){
   const j=new Date().getHours();
@@ -4025,7 +4027,7 @@ function tUmum(){
   $('#tBody').innerHTML = `
   <div class="grid g2">
   <div class="card"><h3>Maklumat Sekolah</h3>
-    <label for="sSek">Nama sekolah</label><input id="sSek" value="${esc(s.NamaSekolah)}">
+    <label for="sSek">Nama sekolah</label><input id="sSek" value="${esc(s.NamaSekolah)}" ${(s.IkutPortal||{}).sekolah?'disabled title="Diurus oleh Portal SMKJD"':''}>${(s.IkutPortal||{}).sekolah?'<div class="muted">Diurus oleh Portal SMKJD (Tetapan sekolah).</div>':''}
     <label for="sSys">Nama sistem</label><input id="sSys" value="${esc(s.NamaSistem)}">
     <label for="sAlm">Alamat sekolah</label><textarea id="sAlm" style="min-height:60px" placeholder="Jalan …, Poskod Bandar, Negeri">${esc(s.AlamatSekolah)}</textarea>
     <div class="row">
@@ -4041,9 +4043,9 @@ function tUmum(){
     <h3 style="margin-top:20px">Logo Sekolah</h3>
     <div class="row" style="align-items:center">
       <img class="logo-prev" id="sLogo" alt="Logo sekolah" width="110" height="110" src="${S.logo||DEF_LOGO}" style="flex:0 0 110px">
-      <div><input type="file" id="sLogoIn" aria-label="Pilih fail logo sekolah" accept="image/png,image/jpeg,image/gif,image/webp">
+      <div>${(s.IkutPortal||{}).logo?'<div class="info">Logo sekolah diurus oleh <b>Portal SMKJD</b> dan dikemas kini secara automatik. Tukar logo di portal.</div>':`<input type="file" id="sLogoIn" aria-label="Pilih fail logo sekolah" accept="image/png,image/jpeg,image/gif,image/webp">
         <div class="muted" style="margin-top:6px">PNG berlatar telus disyorkan. Imej akan dikecilkan secara automatik.</div>
-        <button class="btn sec sm" id="sLogoDel" style="margin-top:8px">Buang logo</button></div>
+        <button class="btn sec sm" id="sLogoDel" style="margin-top:8px">Buang logo</button>`}</div>
     </div>
   </div>
   <div class="card"><h3>Latar Belakang Log Masuk</h3>
@@ -4125,6 +4127,10 @@ function tUmum(){
       ?`<b>Kitaran 1:</b> ke-1 – ke-${a} <b>Ringan</b> · ke-${a+1} – ke-${a+b} <b>Sederhana</b> · ke-${a+b+1}${c>1?' – ke-'+L:''} <b>Berat</b><br><b>Kitaran 2:</b> ke-${L+1} – ke-${L+a} <b>Ringan</b> · ke-${L+a+1} – ke-${L+a+b} <b>Sederhana</b> · ke-${L+a+b+1}${c>1?' – ke-'+(2*L):''} <b>Berat</b> · dan seterusnya.<br>Rekod tidak bermula semula setiap tahun; kiraan dibawa hingga murid tamat persekolahan.`
       :`Ke-1 hingga ke-${a}: <b>Ringan</b> · ke-${a+1} hingga ke-${a+b}: <b>Sederhana</b> · ke-${a+b+1} dan seterusnya: <b>Berat</b>`; };
   $('#sA').oninput=prev; $('#sB').oninput=prev; $('#sC').oninput=prev; $('#sSkop').onchange=prev; prev();
+  if((s.IkutPortal||{}).sesi){   // 17.51: sesi tingkatan & loceng diurus oleh portal
+    ['#sLP','#sLT'].forEach(q=>{ const e=$(q); if(e){ e.disabled=true; e.title='Diurus oleh Portal SMKJD'; } }); document.querySelectorAll('#tBody select[data-st]').forEach(e=>{ e.disabled=true; e.title='Diurus oleh Portal SMKJD'; });
+    const r0=$('#sLP')&&$('#sLP').closest('.row'); if(r0) r0.insertAdjacentHTML('afterend','<div class="muted" style="margin:-4px 0 8px">Sesi tingkatan dan waktu loceng diurus oleh <b>Portal SMKJD</b>.</div>');
+  }
   $('#sSave').onclick=async()=>{
     try{
       const r=await simpanTetapan({NamaSekolah:$('#sSek').value,NamaSistem:$('#sSys').value,
@@ -4138,7 +4144,7 @@ function tUmum(){
       toast('Tetapan disimpan.'+(r.berubah?` ${r.berubah} rekod dikira semula.`:''),'ok');
     }catch(e){ toast(e.message,'err'); }
   };
-  $('#sLogoIn').onchange=async e=>{
+  if($('#sLogoIn')) $('#sLogoIn').onchange=async e=>{
     const f=e.target.files[0]; if(!f) return;
     try{
       const url=await resizeImage(f,320);
@@ -4189,7 +4195,7 @@ function tUmum(){
     try{ await api('removeAppBg'); S.set.AppBgId=''; LS.del('dm_abg'); LS.del('dm_abg_id'); setAppBg('',0); abShow(); toast('Latar asal sistem digunakan.','ok'); }
     catch(e){ toast(e.message,'err'); }
   };
-  $('#sLogoDel').onclick=async()=>{
+  if($('#sLogoDel')) $('#sLogoDel').onclick=async()=>{
     if(!await ask('Buang logo sekolah?','Buang')) return;
     try{ await api('removeLogo'); S.logo=''; LS.del('dm_logo'); LS.del('dm_logo_id'); $('#sLogo').src=DEF_LOGO; applyBrand(S.set.NamaSekolah,S.set.NamaSistem,''); toast('Logo dibuang.','ok'); }
     catch(e){ toast(e.message,'err'); }
@@ -4540,7 +4546,7 @@ function tUsers(role){
       <button class="btn grn" id="uImp">${ik('up',1)}Import dari Excel</button>`}
     </div>
     <div class="tw"><table class="tbl"><thead><tr><th style="width:32px"><input type="checkbox" id="uAll" aria-label="Pilih semua akaun" ${list.some(u=>u.ID!==S.user.ID)?'':'disabled'}></th><th>Nama</th><th>Jawatan</th><th>ID Log Masuk</th>${isG?'<th>Pentadbir</th>':''}<th>Status</th><th></th></tr></thead><tbody>
-    ${list.length?list.map(u=>`<tr><td>${u.ID!==S.user.ID?`<input type="checkbox" class="uChk" value="${esc(u.ID)}" aria-label="Pilih ${esc(u.Nama)}">`:''}</td><td>${esc(u.Nama)}${u.ID===S.user.ID?' <span class="muted">(anda)</span>':''}${u.SumberSPP?` <span class="badge b-pengawas" title="Diurus automatik daripada Sistem Pengurusan Pengawas (ID ${esc(u.SumberSPP)}). Log masuk melalui Portal SMKJD.">SPP</span>`:''}</td><td>${isD?'Pengurus Data Murid':u.Jawatan?esc(u.Jawatan):'<span class="muted">—</span>'}</td><td>${esc(u.Login)}${u.Emel?`<div class="muted">${esc(u.Emel)}</div>`:''}</td>
+    ${list.length?list.map(u=>`<tr><td>${u.ID!==S.user.ID?`<input type="checkbox" class="uChk" value="${esc(u.ID)}" aria-label="Pilih ${esc(u.Nama)}">`:''}</td><td>${esc(u.Nama)}${u.ID===S.user.ID?' <span class="muted">(anda)</span>':''}${u.SumberSPP?` <span class="badge b-pengawas" title="Diurus automatik daripada Sistem Pengurusan Pengawas (ID ${esc(u.SumberSPP)}). Log masuk melalui Portal SMKJD.">SPP</span>`:''}${u.SumberPortal==='YA'?` <span class="badge b-pengawas" title="Diurus automatik oleh Portal SMKJD mengikut jawatan guru. Log masuk melalui portal.">PORTAL</span>`:''}</td><td>${isD?'Pengurus Data Murid':u.Jawatan?esc(u.Jawatan):'<span class="muted">—</span>'}</td><td>${esc(u.Login)}${u.Emel?`<div class="muted">${esc(u.Emel)}</div>`:''}</td>
       ${isG?`<td>${u.Pentadbir==='YA'?'<span class="badge b-on">Ya</span>':'<span class="muted">—</span>'}</td>`:''}
       <td>${u.Aktif==='YA'?'<span class="badge b-Ringan">Aktif</span>':'<span class="badge b-off">Tidak aktif</span>'}${u.TukarKL==='YA'?' <span class="badge b-PROSES">Belum tukar KL</span>':''}</td>
       <td class="right nowrap"><button class="btn sm sec" data-ed="${esc(u.ID)}">Edit</button>${u.ID!==S.user.ID?` <button class="btn sm red" data-del="${esc(u.ID)}">Padam</button>`:''}</td></tr>`).join('')
@@ -4916,7 +4922,11 @@ function tCuti(){
     $('#cB').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{ L.splice(+b.dataset.x,1); draw(); });
   };
   draw();
-  $('#cAdd').onclick=()=>{ L.push({nama:'',dari:'',hingga:''}); draw(); const ins=$('#cB').querySelectorAll('input[data-k="nama"]'); ins[ins.length-1].focus(); };
+  if((S.set.IkutPortal||{}).takwim){   // 17.50: senarai cuti diurus oleh portal
+    $('#cB').querySelectorAll('input').forEach(el=>el.disabled=true); $('#cB').querySelectorAll('[data-x]').forEach(b=>b.remove()); $('#cAdd').remove();
+    $('#cB').closest('.tw').insertAdjacentHTML('beforebegin','<div class="info" style="margin-top:12px">Senarai cuti diurus oleh <b>Portal SMKJD → Takwim sekolah</b> dan dikemas kini secara automatik. Hujung minggu masih ditetapkan di sini.</div>');
+  }
+  if($('#cAdd')) $('#cAdd').onclick=()=>{ L.push({nama:'',dari:'',hingga:''}); draw(); const ins=$('#cB').querySelectorAll('input[data-k="nama"]'); ins[ins.length-1].focus(); };
   $('#cSave').onclick=async()=>{ try{ const r=await simpanTetapan({CutiSekolah:JSON.stringify(L.filter(c=>c.nama||c.dari)),HujungMinggu:$('#cHM').value}); S.set=r.settings; toast('Kalendar cuti disimpan.','ok'); tCuti(); }catch(e){ toast(e.message,'err'); } };
 }
 
