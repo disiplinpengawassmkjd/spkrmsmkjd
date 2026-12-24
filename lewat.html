@@ -2,10 +2,205 @@
 <html lang="ms">
 <head>
 <meta charset="UTF-8">
+<!-- PELAYAR-KONGSI:MULA (jangan sunting di sini: sumber dalam blok_pelayar/, jana dengan bina_pelayar.py) -->
+<!-- CSP dijana daripada manifest pustaka + tambahan sistem. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.googleusercontent.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script>
+/* PUSTAKA LUAR: satu-satunya tempat pustaka JavaScript luar dimuatkan.
+   Interface: PustakaLuar.muat(nama) -> Promise<global pustaka>. Manifest (URL, SRI, global) dijana daripada blok_pelayar/pustaka.json;
+   hos CSP halaman ini dijana daripada manifest yang sama. URL dicuba mengikut turutan (cth. fail tempatan, kemudian CDN). */
+window.PustakaLuar = (function () {
+  var M = {}, janji = {};
+  function satu(p, u) {
+    return new Promise(function (ok, ko) {
+      var s = document.createElement('script');
+      if (p.sri) { s.integrity = p.sri; s.crossOrigin = 'anonymous'; }   // Subresource Integrity: tolak fail yang diubah
+      s.src = u;
+      s.onload = function () { if (!p.ada || window[p.ada]) ok(p.ada ? window[p.ada] : true); else { s.remove(); ko(new Error('tidak sah')); } };
+      s.onerror = function () { s.remove(); ko(new Error('gagal')); };
+      document.head.appendChild(s);
+    });
+  }
+  function muat(nama) {
+    var p = M[nama];
+    if (!p) return Promise.reject(new Error('Pustaka tidak dikenali: ' + nama));
+    if (p.ada && window[p.ada]) return Promise.resolve(window[p.ada]);
+    if (janji[nama]) return janji[nama];
+    var cuba = function (i) { return satu(p, p.url[i]).catch(function (e) { if (i + 1 < p.url.length) return cuba(i + 1); throw e; }); };
+    janji[nama] = cuba(0).catch(function () {
+      delete janji[nama];
+      throw new Error('Pustaka ' + p.nama + ' gagal dimuatkan. Semak sambungan internet dan cuba lagi.');
+    });
+    return janji[nama];
+  }
+  return { muat: muat, ada: function (nama) { return !!M[nama]; } };
+})();
+</script>
+<style id="halang-salin">
+/* Halang sorot & salin maklumat (kecuali ruang input dan elemen .boleh-salin) */
+html.halang-salin body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.halang-salin input,html.halang-salin textarea,html.halang-salin select,html.halang-salin [contenteditable]:not([contenteditable="false"]),html.halang-salin .boleh-salin,html.halang-salin .boleh-salin *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+html.halang-salin img{-webkit-user-drag:none}
+</style>
+<script>
+(function () {
+  var d = document; d.documentElement.classList.add('halang-salin');
+  function boleh(n) {
+    if (n && n.nodeType === 3) n = n.parentNode;
+    while (n && n !== d) {
+      if (n.nodeType === 1) {
+        var t = n.tagName;
+        if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || n.isContentEditable || (n.classList && n.classList.contains('boleh-salin'))) return true;
+      }
+      n = n.parentNode;
+    }
+    return false;
+  }
+  function halangSalin(e) {
+    var a = d.activeElement;
+    if (a && a !== d.body && boleh(a)) return;   // salin daripada ruang input / butang Salin (textarea sementara)
+    var s = window.getSelection ? window.getSelection() : null;
+    if (s && s.anchorNode && boleh(s.anchorNode)) return;
+    e.preventDefault();
+  }
+  d.addEventListener('copy', halangSalin, true);
+  d.addEventListener('cut', halangSalin, true);
+  d.addEventListener('selectstart', function (e) { if (!boleh(e.target)) e.preventDefault(); }, true);
+  d.addEventListener('contextmenu', function (e) { if (!boleh(e.target)) e.preventDefault(); }, true);
+  d.addEventListener('dragstart', function (e) { var t = e.target; if (t && (t.tagName === 'IMG' || t.tagName === 'A') && t.getAttribute('draggable') !== 'true') e.preventDefault(); }, true);
+})();
+</script>
+<style id="perisai-gaya">
+/* PERISAI: tera air, kabur apabila tidak aktif, sekat cetak bukan melalui butang sistem, sekat alat pembangun.
+   Aktif hanya selepas log masuk dan TIDAK bagi pentadbir (window.__perisaiPengguna). */
+#perisai-tera{position:fixed;inset:0;pointer-events:none;z-index:2147483000;background-repeat:repeat;display:none}
+html.perisai-on #perisai-tera.papar{display:block}
+#perisai-tutup{position:fixed;inset:0;z-index:2147483600;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;
+  background:#0b1417;color:#aab4c0;font:400 15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#perisai-tutup b{display:block;color:#ef4444;font-size:22px;font-weight:700;margin-bottom:14px}
+#perisai-tutup .perisai-logo{width:92px;height:92px;object-fit:contain;margin-bottom:14px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.5))}
+#perisai-tutup .perisai-sistem{color:#e6edf3;font-size:17px;font-weight:600;margin-bottom:26px;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.12);min-width:min(420px,80vw)}
+#perisai-tutup small{display:block;margin-top:18px;font-size:12.5px;opacity:.65;max-width:460px}
+html.perisai-on.perisai-alat #perisai-tutup{display:flex}
+html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filter:blur(14px)!important;transition:filter .08s}
+@media print{
+  #perisai-tera,#perisai-tutup{display:none!important}
+  html.perisai-on:not(.perisai-cetak-ok) body>*:not(#perisai-tiada){display:none!important}   /* :not(#id) menaikkan keutamaan melebihi peraturan #id cetakan sistem */
+  html.perisai-on:not(.perisai-cetak-ok) body::after{content:"Cetakan tidak dibenarkan. Gunakan butang Cetak dalam sistem.";display:block;padding:40px;font:16px sans-serif;text-align:center}
+}
+</style>
+<script>
+(function () {
+  var d = document, h = d.documentElement, w = window;
+  var dibingkai = false; try { dibingkai = w.top !== w; } catch (e) { dibingkai = true; }
+  var sentuh = w.matchMedia && w.matchMedia('(pointer: coarse)').matches;
+  var aktif = false, tera = null, tutup = null, teksTera = '';
+  var disekat = false;   // skrin [Akses Disekat] kekal sehingga halaman dimuat semula
+  function jenama() {
+    if (!tutup) return;
+    var j = {}; try { j = (typeof w.__perisaiJenama === 'function' && w.__perisaiJenama()) || {}; } catch (e) {}
+    var im = tutup.querySelector('.perisai-logo'), nm = tutup.querySelector('.perisai-sistem');
+    if (im) { if (j.logo) { if (im.getAttribute('src') !== j.logo) im.src = j.logo; im.hidden = false; im.onerror = function () { im.hidden = true; }; } else im.hidden = true; }
+    if (nm) nm.textContent = j.nama || d.title || '';
+  }
+  function sekatAkses() { if (!aktif) return; disekat = true; pasangElemen(); jenama(); h.classList.add('perisai-alat'); try { var s = window.getSelection && window.getSelection(); if (s) s.removeAllRanges(); } catch (e) {} }
+
+  function pengguna() { try { return typeof w.__perisaiPengguna === 'function' ? w.__perisaiPengguna() : null; } catch (e) { return null; } }
+  function dua(n) { return (n < 10 ? '0' : '') + n; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  function pasangElemen() {
+    if (!d.body) return;
+    if (!tera || !tera.isConnected) { tera = d.createElement('div'); tera.id = 'perisai-tera'; tera.setAttribute('aria-hidden', 'true'); d.body.appendChild(tera); teksTera = ''; }
+    if (!tutup || !tutup.isConnected) { tutup = d.createElement('div'); tutup.id = 'perisai-tutup'; tutup.setAttribute('role', 'alert'); tutup.innerHTML = '<img class="perisai-logo" alt="" width="92" height="92" hidden><div class="perisai-sistem"></div><b>[Akses Disekat]</b>Cubaan pemeriksaan DevTools atau kod sumber dikesan. Kandungan ditutup.<br>Muat semula halaman untuk meneruskan.<small>Jika paparan ini keluar walaupun anda tidak membuka alat pembangun, tutup panel sisi pelayar (jika ada) dan muat semula halaman.</small>'; d.body.appendChild(tutup); }
+  }
+  function lukisTera(u) {
+    var t = new Date(), masa = dua(t.getDate()) + '/' + dua(t.getMonth() + 1) + '/' + t.getFullYear() + ' ' + dua(t.getHours()) + ':' + dua(t.getMinutes());
+    var teks = [u.nama || '', u.id || '', masa].filter(Boolean).join('  ·  ');
+    if (teks === teksTera) return; teksTera = teks;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="180" y="100" text-anchor="middle" transform="rotate(-24 180 100)" ' +
+      'font-family="Segoe UI,Roboto,Arial,sans-serif" font-size="14" font-weight="600" fill="rgb(100,116,139)" fill-opacity="0.17">' + esc(teks) + '</text></svg>';
+    tera.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+  }
+  // Bingkai sistem lain (cth. SPP dalam portal) memaparkan tera airnya sendiri: elak tera air berganda.
+  function adaBingkaiBesar() {
+    var f = d.getElementsByTagName('iframe');
+    for (var i = 0; i < f.length; i++) { var r = f[i].getBoundingClientRect(); if (r.width > w.innerWidth * 0.5 && r.height > w.innerHeight * 0.5) return true; }
+    return false;
+  }
+  function kemasKini() {
+    pasangElemen();
+    var u = pengguna();
+    aktif = !!(u && !u.admin);
+    h.classList.toggle('perisai-on', aktif);
+    if (!aktif) { h.classList.remove('perisai-kabur', 'perisai-alat'); return; }
+    if (disekat) { jenama(); h.classList.add('perisai-alat'); }
+    if (tera) { lukisTera(u); tera.classList.toggle('papar', !adaBingkaiBesar()); }
+    semakAlat();
+  }
+
+  // ---- Kabur apabila tetingkap tidak aktif / tab disembunyikan ----
+  function kabur(ya) { h.classList.toggle('perisai-kabur', !!ya && aktif); }
+  d.addEventListener('visibilitychange', function () { kabur(d.visibilityState === 'hidden'); });
+  if (!dibingkai) {
+    w.addEventListener('blur', function () { setTimeout(function () { var a = d.activeElement; if (a && a.tagName === 'IFRAME') return; if (!d.hasFocus()) kabur(true); }, 0); });
+  }
+  w.addEventListener('focus', function () { kabur(false); });
+  d.addEventListener('pointerdown', function () { if (d.visibilityState === 'visible') kabur(false); }, true);
+
+  // ---- Cetak: hanya melalui butang Cetak sistem (window.print dipanggil oleh kod sistem) ----
+  var cetakAsal = w.print;
+  w.print = function () {
+    h.classList.add('perisai-cetak-ok');
+    try { return cetakAsal.apply(w, arguments); } finally { setTimeout(function () { h.classList.remove('perisai-cetak-ok'); }, 1500); }
+  };
+  w.addEventListener('afterprint', function () { h.classList.remove('perisai-cetak-ok'); });
+
+  // ---- Kekunci: cetak (Ctrl+P), simpan (Ctrl+S), sumber (Ctrl+U), alat pembangun (F12, Ctrl+Shift+I/J/C/K), PrintScreen ----
+  d.addEventListener('keydown', function (e) {
+    if (!aktif) return;
+    var k = (e.key || '').toLowerCase(), c = e.ctrlKey || e.metaKey;
+    var alat = k === 'f12' || (c && k === 'u') || (c && (e.shiftKey || e.altKey) && ['i', 'j', 'c', 'k'].indexOf(k) >= 0);
+    var senyap = c && (k === 'p' || k === 's');   // cetak & simpan: disekat tanpa skrin amaran
+    if (alat || senyap) { e.preventDefault(); e.stopPropagation(); }
+    if (alat) sekatAkses();
+  }, true);
+  d.addEventListener('keyup', function (e) {
+    if (!aktif || e.key !== 'PrintScreen') return;
+    try { if (navigator.clipboard) navigator.clipboard.writeText(''); } catch (x) {}
+    kabur(true); setTimeout(function () { kabur(false); }, 1500);
+  }, true);
+
+  // ---- Kesan alat pembangun (komputer sahaja, tetingkap utama sahaja) ----
+  var kiraanAlat = 0;
+  function semakAlat() {
+    if (!aktif || dibingkai || sentuh) return;
+    // Zum pelayar mengecilkan innerWidth DAN innerHeight dengan nisbah yang sama, jadi ia dikecualikan:
+    // anggar zum daripada lebar (z), kemudian kira ruang bar pelayar di atas (ui). Tanpa DevTools, ui sekitar 0-250.
+    // DevTools di sisi -> z terlebih anggar -> ui sangat negatif. DevTools di bawah -> ui terlalu besar.
+    var ow = w.outerWidth, oh = w.outerHeight, iw = w.innerWidth, ih = w.innerHeight;
+    if (!ow || !oh || !iw || !ih) return;
+    var z = ow / iw, ui = oh - ih * z;
+    var buka = ui < -40 || ui > 280;
+    kiraanAlat = buka ? kiraanAlat + 1 : 0;
+    if (kiraanAlat >= 2) sekatAkses();
+  }
+  w.addEventListener('resize', semakAlat);
+
+  // Pasang semula elemen jika dibuang melalui DOM
+  function mula() {
+    kemasKini();
+    try { new MutationObserver(function () { if ((tera && !tera.isConnected) || (tutup && !tutup.isConnected)) kemasKini(); }).observe(d.body, { childList: true }); } catch (e) {}
+    setInterval(kemasKini, 1000);
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mula); else mula();
+})();
+</script>
+<!-- PELAYAR-KONGSI:TAMAT -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!--
   LEWAT HARI INI — App Pintu Pagar (Sistem Perekodan Kesalahan Ringan Murid SMKJD)
-  Versi P5.0 · memerlukan Code.gs 17.44 atau lebih baharu. Tablet hanya untuk menanda murid lewat:
+  Versi P5.1 · memerlukan Code.gs 17.44 atau lebih baharu. Tablet hanya untuk menanda murid lewat:
   semua tetapan (paparan, sesi, hantar automatik, bunyi …) dibuat dalam sistem: Tetapan → Peraturan → Lewat Hari Ini.
   Pasang: simpan fail ini sebagai lewat.html di folder GitHub Pages yang SAMA dengan index.html,
           bersama manifest-lewat.json. Ikon, logo.png dan sw.js dikongsi dengan app utama.
@@ -783,7 +978,7 @@ html.matahari #appBg{display:none!important}   /* latar gambar dimatikan dalam m
 <script>
 'use strict';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const VERSI_APP = 'P5.0';
+const VERSI_APP = 'P5.1';
 const SEBAB = ['Bas lewat','Hujan','Bangun lewat','Masalah kenderaan','Urusan keluarga','Lain-lain'];
 const SEBAB_PENDEK = {'Bas lewat':'Bas','Hujan':'Hujan','Bangun lewat':'Bangun','Masalah kenderaan':'Kenderaan','Urusan keluarga':'Keluarga','Lain-lain':'Lain'};
 /* Tetapan tablet ditetapkan dalam sistem (Tetapan → Peraturan → Lewat Hari Ini → App Pintu Pagar) */
@@ -1345,6 +1540,11 @@ async function mula(){
 }
 if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 mula();
+</script>
+<script>
+// Perisai: pengawas bertugas (null = belum mula tugas). Tera air memaparkan nama dan ID pengawas bertugas.
+window.__perisaiJenama = function () { var i = document.getElementById('hdLogo'); return { logo: (i && i.src) || 'logo.png', nama: 'Lewat Hari Ini · App Pintu Pagar' }; };
+window.__perisaiPengguna = function () { return (typeof T !== 'undefined' && T) ? { nama: T.nama || '', id: T.pengawasId || '', admin: false } : null; };
 </script>
 </body>
 </html>
