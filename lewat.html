@@ -114,12 +114,28 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
     if (!tera || !tera.isConnected) { tera = d.createElement('div'); tera.id = 'perisai-tera'; tera.setAttribute('aria-hidden', 'true'); d.body.appendChild(tera); teksTera = ''; }
     if (!tutup || !tutup.isConnected) { tutup = d.createElement('div'); tutup.id = 'perisai-tutup'; tutup.setAttribute('role', 'alert'); tutup.innerHTML = '<img class="perisai-logo" alt="" width="92" height="92" hidden><div class="perisai-sistem"></div><b>[Akses Disekat]</b>Cubaan pemeriksaan DevTools atau kod sumber dikesan. Kandungan ditutup.<br>Muat semula halaman untuk meneruskan.<small>Jika paparan ini keluar walaupun anda tidak membuka alat pembangun, tutup panel sisi pelayar (jika ada) dan muat semula halaman.</small>'; d.body.appendChild(tutup); }
   }
+  /* Tahap tera air (ditetapkan pentadbir di Portal SMKJD; dihantar kepada sistem dalam bingkai dan disimpan dalam peranti):
+   *   MATI | TERSEMBUNYI (lalai: hampir tidak kelihatan, boleh dibaca dengan menaikkan kontras gambar) | HALUS | BIASA */
+  var TAHAP_TERA = { MATI: 0, TERSEMBUNYI: 0.025, HALUS: 0.08, BIASA: 0.17 };
+  (function () { var m = /[#&]tera=(MATI|TERSEMBUNYI|HALUS|BIASA)\b/.exec(location.hash || ''); if (m) { try { localStorage.setItem('perisai_tera', m[1]); } catch (e) {} } })();   // dibuka daripada portal (tab baharu)
+  function tahapTera() {
+    var t = w.__perisaiTeraTahap;
+    if (!TAHAP_TERA.hasOwnProperty(t)) { try { t = localStorage.getItem('perisai_tera'); } catch (e) { t = ''; } }
+    return TAHAP_TERA.hasOwnProperty(t) ? t : 'TERSEMBUNYI';
+  }
+  w.addEventListener('message', function (e) {
+    if (e.source !== w.parent || !e.data || !TAHAP_TERA.hasOwnProperty(e.data.perisaiTera)) return;
+    try { localStorage.setItem('perisai_tera', e.data.perisaiTera); } catch (x) {}
+    w.__perisaiTeraTahap = e.data.perisaiTera; teksTera = ''; kemasKini();
+  });
   function lukisTera(u) {
     var t = new Date(), masa = dua(t.getDate()) + '/' + dua(t.getMonth() + 1) + '/' + t.getFullYear() + ' ' + dua(t.getHours()) + ':' + dua(t.getMinutes());
-    var teks = [u.nama || '', u.id || '', masa].filter(Boolean).join('  ·  ');
-    if (teks === teksTera) return; teksTera = teks;
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="180" y="100" text-anchor="middle" transform="rotate(-24 180 100)" ' +
-      'font-family="Segoe UI,Roboto,Arial,sans-serif" font-size="14" font-weight="600" fill="rgb(100,116,139)" fill-opacity="0.17">' + esc(teks) + '</text></svg>';
+    var teks = [u.nama || '', u.id || '', masa].filter(Boolean).join('  ·  '), tp = tahapTera(), kunci = tp + '|' + teks;
+    if (kunci === teksTera) return; teksTera = kunci;
+    if (!TAHAP_TERA[tp]) { tera.style.backgroundImage = 'none'; return; }
+    var lw = tp === 'HALUS' ? 480 : 360, lh = tp === 'HALUS' ? 280 : 200, fs = tp === 'TERSEMBUNYI' ? 17 : 14;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + lw + '" height="' + lh + '"><text x="' + lw / 2 + '" y="' + lh / 2 + '" text-anchor="middle" transform="rotate(-24 ' + lw / 2 + ' ' + lh / 2 + ')" ' +
+      'font-family="Segoe UI,Roboto,Arial,sans-serif" font-size="' + fs + '" font-weight="700" fill="rgb(100,116,139)" fill-opacity="' + TAHAP_TERA[tp] + '">' + esc(teks) + '</text></svg>';
     tera.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
   }
   // Bingkai sistem lain (cth. SPP dalam portal) memaparkan tera airnya sendiri: elak tera air berganda.
@@ -135,7 +151,7 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
     h.classList.toggle('perisai-on', aktif);
     if (!aktif) { h.classList.remove('perisai-kabur', 'perisai-alat'); return; }
     if (disekat) { jenama(); h.classList.add('perisai-alat'); }
-    if (tera) { lukisTera(u); tera.classList.toggle('papar', !adaBingkaiBesar()); }
+    if (tera) { lukisTera(u); tera.classList.toggle('papar', !adaBingkaiBesar() && !!TAHAP_TERA[tahapTera()]); }
     semakAlat();
   }
 
@@ -201,6 +217,35 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+/* 267 Mod ringan (peranti perlahan / kurangkan gerakan): tiada animasi, kesan kabur kaca atau gambar latar aplikasi */
+html.mod-ringan *,html.mod-ringan *::before,html.mod-ringan *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.mod-ringan #latarApp,html.mod-ringan #appBg{display:none!important}
+html.mod-ringan.ada-latar{--latar-url:none!important}
+/* 270 Jadual menjadi kad pada skrin kecil (penanda data-label diisi secara automatik) */
+@media (max-width:640px){
+  table.jadual-kad,table.jadual-kad>tbody,table.jadual-kad>tbody>tr,table.jadual-kad>tbody>tr>td{display:block!important;width:100%!important}
+  table.jadual-kad{min-width:0!important;border:0!important;background:transparent!important}
+  table.jadual-kad>thead{display:none!important}
+  table.jadual-kad>tbody>tr{border:1px solid rgba(100,116,139,.28)!important;border-radius:10px;margin:0 0 10px;padding:6px 12px;box-sizing:border-box}
+  table.jadual-kad>tbody>tr>td{display:flex!important;justify-content:space-between;align-items:flex-start;gap:12px;border:0!important;padding:5px 0!important;text-align:right!important;white-space:normal!important;min-height:0!important;height:auto!important}
+  table.jadual-kad>tbody>tr>td::before{content:attr(data-label);font-weight:600;text-align:left;opacity:.68;flex:0 0 38%;font-size:.92em}
+  table.jadual-kad>tbody>tr>td[data-label=""]{justify-content:flex-end}
+  table.jadual-kad>tbody>tr>td[data-label=""]::before{display:none}
+  .jadual-kad-bungkus{overflow-x:visible!important;min-width:0!important}
+}
+/* 271 Warna status seragam (hijau = selesai, kuning = menunggu, merah = perlu tindakan, kelabu = makluman) */
+:root{--st-ok:#1f7a4d;--st-okL:#e8f4ee;--st-tunggu:#8a5a00;--st-tungguL:#fdf3dc;--st-tindakan:#b42318;--st-tindakanL:#fdecea;--st-info:#475569;--st-infoL:#eef1f5}
+.st-lencana{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:.82em;font-weight:600;line-height:1.5;white-space:nowrap}
+.st-ok{background:var(--st-okL);color:var(--st-ok)}.st-tunggu{background:var(--st-tungguL);color:var(--st-tunggu)}.st-tindakan{background:var(--st-tindakanL);color:var(--st-tindakan)}.st-info{background:var(--st-infoL);color:var(--st-info)}
+/* 280 Tur pengenalan (enjin kongsi) */
+#turLapis{position:fixed;inset:0;z-index:2147482000}
+#turSorot{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(11,20,38,.62);transition:all .25s ease;pointer-events:none}
+#turKad{position:fixed;z-index:2147482001;max-width:min(340px,calc(100vw - 20px));background:#fff;color:#1a2233;border-radius:12px;padding:14px 16px;box-shadow:0 16px 40px rgba(0,0,0,.3);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#turKad h4{margin:0 0 4px;font-size:15.5px}#turKad p{margin:0 0 12px;color:#475569}
+#turKad .turKaki{display:flex;justify-content:space-between;align-items:center;gap:8px}#turKad small{color:#64748b}
+#turKad button{border:1px solid #cfd5df;background:#fff;color:#1a2233;border-radius:8px;padding:7px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+#turKad button.utama{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
+@media print{#turLapis,#turKad{display:none!important}}
 </style>
 <script>
 /* PELAYAR KONGSI: tema ikut portal, label butang ikon, log ralat pelayar.
@@ -212,7 +257,76 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   // ---- Tema ikut portal (hanya apabila dibuka dalam bingkai portal; pilihan sendiri sistem tidak disimpan semula) ----
   var temaPortal = null;
   var mh = /[#&]tema=(gelap|cerah)/.exec(location.hash || '');
-  if (dibingkai && mh) temaPortal = mh[1];
+  if (mh) temaPortal = mh[1];   // 265: dalam bingkai portal, atau tab baharu yang dibuka daripada portal
+
+  // ---- 266: saiz tulisan daripada portal (tab baharu sahaja; dalam bingkai, zum portal sudah membesarkan sistem) ----
+  var ms = /[#&]saiz=(kecil|besar|lebih)\b/.exec(location.hash || '');
+  function terapSaiz() { if (ms && !dibingkai) d.documentElement.setAttribute('data-saiz', ms[1]); }
+  terapSaiz();
+  if (dibingkai) d.documentElement.classList.add('dlm-portal');   // 268: sistem dalam bingkai portal
+
+  // ---- 267: mod ringan -- kurangkan gerakan, atau peranti perlahan (ingatan <= 2GB atau <= 2 teras) ----
+  try {
+    var rg = (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches) || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+    if (rg) d.documentElement.classList.add('mod-ringan');
+  } catch (e) {}
+
+  // ---- 270: jadual -> kad pada skrin kecil. Sistem boleh mengecualikan jadual dengan data-kad="tidak". ----
+  function kadJadual() {
+    if (w.innerWidth > 640) return;
+    var T = d.querySelectorAll('table');
+    for (var i = 0; i < T.length; i++) {
+      var t = T[i]; if (t.getAttribute('data-kad') === 'tidak' || (t.closest && t.closest('[data-kad="tidak"]'))) continue;
+      var hd = t.tHead && t.tHead.rows.length ? t.tHead.rows[t.tHead.rows.length - 1].cells : null; if (!hd || hd.length < 3) continue;
+      var lbl = []; for (var j = 0; j < hd.length; j++) { var sp = hd[j].colSpan || 1; for (var q = 0; q < sp; q++) lbl.push((hd[j].textContent || '').replace(/\s+/g, ' ').trim()); }
+      if (!t.classList.contains('jadual-kad')) { t.classList.add('jadual-kad'); if (t.parentElement && /auto|scroll/.test(getComputedStyle(t.parentElement).overflowX)) t.parentElement.classList.add('jadual-kad-bungkus'); }
+      for (var b = 0; b < t.tBodies.length; b++) for (var rr = 0; rr < t.tBodies[b].rows.length; rr++) {
+        var c = t.tBodies[b].rows[rr].cells, k = 0;
+        for (var x = 0; x < c.length; x++) { if (!c[x].hasAttribute('data-label')) c[x].setAttribute('data-label', c.length === 1 ? '' : (lbl[k] || '')); k += c[x].colSpan || 1; }
+      }
+    }
+  }
+  var tKad = null;
+  function jadualKad() { if (tKad || w.innerWidth > 640) return; tKad = setTimeout(function () { tKad = null; try { kadJadual(); } catch (e) {} }, 300); }
+  w.addEventListener('resize', jadualKad);
+
+  // ---- 280: tur pengenalan. TurKongsi(kunci, [{el, t, p}], paksa) -- sekali bagi setiap kunci pada peranti ----
+  w.TurKongsi = function (kunci, langkah, paksa) {
+    try { if (!paksa && localStorage.getItem('tur_' + kunci)) return false; } catch (e) {}
+    if (d.getElementById('turLapis')) return false;
+    var L = (langkah || []).filter(function (x) { var e = d.querySelector(x.el); return e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; }); if (!L.length) return false;
+    var i = 0, lapis = d.createElement('div'), kad = d.createElement('div');
+    lapis.id = 'turLapis'; lapis.innerHTML = '<div id="turSorot"></div>'; kad.id = 'turKad'; kad.setAttribute('role', 'dialog'); kad.setAttribute('aria-live', 'polite');
+    d.body.appendChild(lapis); d.body.appendChild(kad);
+    function tamat() { lapis.remove(); kad.remove(); w.removeEventListener('resize', lukis); try { localStorage.setItem('tur_' + kunci, '1'); } catch (e) {} }
+    function lukis() {
+      var x = L[i], e = d.querySelector(x.el); if (!e) { tamat(); return; }
+      try { e.scrollIntoView({ block: 'nearest' }); } catch (er) {}
+      var r = e.getBoundingClientRect(), p = 6, s = d.getElementById('turSorot');
+      s.style.left = (r.left - p) + 'px'; s.style.top = (r.top - p) + 'px'; s.style.width = (r.width + p * 2) + 'px'; s.style.height = (Math.min(r.height, w.innerHeight - 40) + p * 2) + 'px';
+      kad.innerHTML = '<h4></h4><p></p><div class="turKaki"><small>' + (i + 1) + ' / ' + L.length + '</small><span style="display:flex;gap:8px"><button type="button" id="turLangkau">' + (i === L.length - 1 ? 'Tutup' : 'Langkau') + '</button>' + (i < L.length - 1 ? '<button type="button" class="utama" id="turSeterus">Seterusnya</button>' : '<button type="button" class="utama" id="turSelesai">Selesai</button>') + '</span></div>';
+      kad.querySelector('h4').textContent = x.t; kad.querySelector('p').textContent = x.p;
+      var kw = kad.offsetWidth, kh = kad.offsetHeight, top = r.bottom + 14; if (top + kh > w.innerHeight - 10) top = Math.max(10, r.top - kh - 14);
+      kad.style.top = top + 'px'; kad.style.left = Math.max(10, Math.min(w.innerWidth - kw - 10, r.left)) + 'px';
+      d.getElementById('turLangkau').onclick = tamat; var sn = d.getElementById('turSeterus'); if (sn) sn.onclick = function () { i++; lukis(); };
+      var sl = d.getElementById('turSelesai'); if (sl) sl.onclick = tamat; (sn || sl).focus();
+    }
+    w.addEventListener('resize', lukis); lukis(); return true;
+  };
+
+  // ---- 278: kepala surat cetakan seragam. KepalaSuratKongsi({logoSekolah, logoSistem (SVG), nama, alamat, telefon, emel, lain, sistem}) -> HTML ----
+  w.KepalaSuratKongsi = function (o) {
+    o = o || {}; var e = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var hub = [o.telefon ? 'Tel: ' + e(o.telefon) : '', o.emel ? 'E-mel: ' + e(o.emel) : '', o.lain ? e(o.lain) : ''].filter(Boolean).join(' &nbsp;|&nbsp; ');
+    return '<div class="kepala-surat-kongsi" style="display:flex;align-items:center;gap:14px;padding:0 0 8px;margin:0 0 14px;border-bottom:3px double #1e3a8a;font-family:Arial,Helvetica,sans-serif;color:#111">' +
+      (o.logoSekolah ? '<img src="' + e(o.logoSekolah) + '" alt="" style="width:64px;height:64px;object-fit:contain;flex:0 0 64px">' : '') +
+      '<div style="flex:1;text-align:center;line-height:1.3"><div style="font-size:15pt;font-weight:700;letter-spacing:.02em;text-transform:uppercase">' + e(o.nama || '') + '</div>' +
+      (o.alamat ? '<div style="font-size:9.5pt">' + e(o.alamat) + '</div>' : '') + (hub ? '<div style="font-size:9pt">' + hub + '</div>' : '') +
+      (o.sistem ? '<div style="font-size:8.5pt;color:#555;margin-top:2px">' + e(o.sistem) + '</div>' : '') + '</div>' +
+      (o.logoSistem ? '<div style="flex:0 0 52px;width:52px;height:52px">' + o.logoSistem + '</div>' : '') + '</div>';
+  };
+  /* Nombor halaman di kaki setiap muka surat cetakan (Chrome 131+, Edge, Safari 18+). */
+  w.KakiSuratKongsiCss = '@page{@bottom-right{content:"Halaman " counter(page) " / " counter(pages);font:8.5pt Arial,sans-serif;color:#555}}';
   function terapTema() { if (temaPortal && typeof w.__temaPortal === 'function') { try { w.__temaPortal(temaPortal); } catch (e) {} } }
   w.addEventListener('message', function (e) {
     if (e.source !== w.parent || !e.data || (e.data.portalTema !== 'gelap' && e.data.portalTema !== 'cerah')) return;
@@ -246,18 +360,139 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   w.addEventListener('unhandledrejection', function (e) { var x = e && e.reason; laporRalat('Promise: ' + (x && x.message ? x.message : String(x)), '', x && x.stack); });
 
   function mula() {
-    terapTema(); labelIkon(d);
-    try { new MutationObserver(jadualLabel).observe(d.body, { childList: true, subtree: true }); } catch (e) {}
+    terapTema(); terapSaiz(); labelIkon(d); jadualKad();
+    try { new MutationObserver(function () { jadualLabel(); jadualKad(); }).observe(d.body, { childList: true, subtree: true }); } catch (e) {}
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mula); else mula();
-  w.addEventListener('load', function () { terapTema(); setTimeout(terapTema, 1500); });
+  w.addEventListener('load', function () { terapTema(); terapSaiz(); setTimeout(function () { terapTema(); terapSaiz(); }, 1500); });
 })();
+</script>
+<script>
+/* TARIKH KONGSI (seni bina 10): satu-satunya tempat kira "hari ini" dan sahkan tarikh.
+   Sentiasa waktu sekolah (Asia/Kuala_Lumpur), bukan UTC: toISOString() memberi tarikh semalam sebelum 8 pagi.
+   Interface: hariIni() · sah(t) · tambahHari(t, n) · beza(a, b) · papar(t, 'pendek'|'panjang'|'hari') · dariApaSahaja(v) */
+(function (w) {
+  var ZON = 'Asia/Kuala_Lumpur', RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+  function dua(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getUTCFullYear() + '-' + dua(d.getUTCMonth() + 1) + '-' + dua(d.getUTCDate()); }
+  function hariIni(bila) {
+    var d = bila instanceof Date ? bila : new Date(bila == null ? Date.now() : bila);
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: ZON, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
+    catch (e) { return ymd(new Date(d.getTime() + 8 * 3600000)); }   // MYT = UTC+8, tiada waktu jimat siang
+  }
+  function sah(t) {
+    var m = RE.exec(String(t == null ? '' : t).slice(0, 10)); if (!m) return '';
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return d.getUTCMonth() + 1 === +m[2] && d.getUTCDate() === +m[3] ? m[0] : '';
+  }
+  function keUtc(t) { var s = sah(t); return s ? Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) : NaN; }
+  function tambahHari(t, n) { var x = keUtc(t); return isNaN(x) ? '' : ymd(new Date(x + (n || 0) * 86400000)); }
+  function beza(a, b) { var x = keUtc(a), y = keUtc(b); return isNaN(x) || isNaN(y) ? NaN : Math.round((y - x) / 86400000); }
+  var BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+  var HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+  function papar(t, gaya) {
+    var s = sah(t); if (!s) return '-';
+    var y = s.slice(0, 4), m = +s.slice(5, 7), dd = s.slice(8, 10);
+    if (gaya === 'panjang') return (+dd) + ' ' + BULAN[m - 1] + ' ' + y;
+    if (gaya === 'hari') return HARI[new Date(keUtc(s)).getUTCDay()] + ', ' + (+dd) + ' ' + BULAN[m - 1] + ' ' + y;
+    return dd + '/' + dua(m) + '/' + y;
+  }
+  function dariApaSahaja(v) {
+    if (v instanceof Date) return isNaN(v) ? '' : hariIni(v);
+    if (typeof v === 'number' && v > 20000 && v < 80000) return ymd(new Date(Math.round((v - 25569) * 86400000)));   // nombor siri Excel
+    var s = String(v == null ? '' : v).trim(), m;
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return sah(m[1] + '-' + dua(+m[2]) + '-' + dua(+m[3]));
+    if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(s))) return sah(m[3] + '-' + dua(+m[2]) + '-' + dua(+m[1]));
+    return '';
+  }
+  w.TarikhKongsi = { ZON: ZON, hariIni: hariIni, sah: sah, tambahHari: tambahHari, beza: beza, papar: papar, dariApaSahaja: dariApaSahaja, BULAN: BULAN, HARI: HARI };
+})(window);
+</script>
+<script>
+/* SALURAN PORTAL (seni bina 2): satu-satunya tempat protokol sistem -> Portal SMKJD.
+   Dua adapter: dalam bingkai portal (postMessage) dan tab sendiri (URL portal + #keluar=). Sistem hanya memanggil kata kerja.
+   Interface: SaluranPortal.dalamBingkai · isyarat('mula'|'sedia'|'tamat') · keluar(namaSistem)
+              · pantauAktiviti(adaSesi) · pantauSegerak(status)   status() -> {belum, luar} | null (tiada sesi) */
+(function (w, d) {
+  var dalamBingkai = (function () { try { return !!(w.parent && w.parent !== w); } catch (e) { return true; } })();
+  var bingkai = { hantar: function (o) { try { w.parent.postMessage(o, '*'); } catch (e) {} } };
+  var tab = { urlPortal: function () { try { var G = w.__portalGerbang__; return G && G.url ? G.url() : ''; } catch (e) { return ''; } },
+    pergi: function (url) { try { w.location.replace(url); } catch (e) {} } };
+  function isyarat(jenis) { if (dalamBingkai) bingkai.hantar({ portal: jenis }); }
+  function keluar(nama) {
+    if (dalamBingkai) { w.__PORTAL_MASUK__ = false; bingkai.hantar({ portal: 'keluar' }); return 'bingkai'; }
+    var url = tab.urlPortal(); if (!url) return '';
+    tab.pergi(url.split('#')[0] + '#keluar=' + encodeURIComponent(nama || ''));   // 253: portal tahu sistem mana; peranti dikongsi -> log keluar penuh
+    return 'tab';
+  }
+  var aktifDipasang = false;
+  function pantauAktiviti(adaSesi) {   // 252: sekali seminit, supaya portal tidak log keluar kerana "tidak aktif"
+    if (!dalamBingkai || aktifDipasang) return; aktifDipasang = true; var akhir = 0;
+    var maklum = function () { try { if (!adaSesi()) return; } catch (e) { return; } var t = Date.now(); if (t - akhir < 60000) return; akhir = t; bingkai.hantar({ portal: 'aktif' }); };
+    ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(function (ev) { d.addEventListener(ev, maklum, { passive: true, capture: true }); });
+  }
+  var segerakDipasang = false;
+  function pantauSegerak(status) {   // 279: perubahan belum dihantar / luar talian
+    if (!dalamBingkai || segerakDipasang) return; segerakDipasang = true; var akhir = '';
+    setInterval(function () {
+      var s; try { s = status(); } catch (e) { s = null; } if (!s) return;
+      var o = { portal: 'segerak', belum: Number(s.belum) || 0, luar: !!s.luar || navigator.onLine === false }, k = JSON.stringify(o);
+      if (k === akhir) return; akhir = k; bingkai.hantar(o);
+    }, 10000);
+  }
+  w.SaluranPortal = { dalamBingkai: dalamBingkai, isyarat: isyarat, keluar: keluar, pantauAktiviti: pantauAktiviti, pantauSegerak: pantauSegerak,
+    _adapter: { bingkai: bingkai, tab: tab } };   // _adapter: untuk ujian sahaja
+})(window, document);
+</script>
+<script>
+/* CETAK KONGSI (seni bina 8): satu-satunya tempat peraturan halaman cetak (saiz A4, jidar, nombor halaman, kaki, SULIT).
+   Kepala surat: KepalaSuratKongsi. Interface: CetakKongsi.halamanCss({orientasi, margin, kakiKiri, sulit}) -> teks CSS @page */
+(function (w) {
+  var F = 'font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#444;';
+  function q(v) { return String(v || '').replace(/["\\\n]/g, ' '); }
+  function halamanCss(o) {
+    o = o || {}; var ori = o.orientasi === 'landscape' ? 'landscape' : 'portrait';
+    var sulit = o.sulit ? '@top-center{content:"SULIT";' + F + 'font-size:9pt;font-weight:bold;color:#000;letter-spacing:2px}@bottom-center{content:"SULIT";' + F + 'font-size:9pt;font-weight:bold;color:#000;letter-spacing:2px}' : '';
+    return '@page{size:A4 ' + ori + ';margin:' + (o.margin || '20mm') + ';' +
+      (o.kakiKiri ? '@bottom-left{content:"' + q(o.kakiKiri) + '";' + F + '}' : '') +
+      '@bottom-right{content:"Halaman " counter(page) " / " counter(pages);' + F + '}' + sulit + '}';
+  }
+  w.CetakKongsi = { halamanCss: halamanCss };
+})(window);
+</script>
+<script>
+/* IMPORT KONGSI (seni bina 12): satu pembaca fail Excel / CSV untuk semua borang import.
+   Interface: ImportKongsi.bukaBuku(fail, {muat, cellDates}) -> Promise<buku>   (muat = fungsi memuat pustaka XLSX)
+              ImportKongsi.baris(buku, helaian (nama | indeks), {raw, grid}) -> [objek] | [[sel]] (grid) | null (tiada helaian)
+   Ralat baca sentiasa dengan mesej yang sama (MESEJ_RALAT); ralat memuat pustaka diteruskan seperti asal. */
+(function (w) {
+  var MESEJ_RALAT = 'Fail tidak dapat dibaca. Pastikan ia fail Excel (.xlsx / .xls) atau .csv yang sah.';
+  function bacaPenimbal(fail) {
+    if (fail && typeof fail.arrayBuffer === 'function') return fail.arrayBuffer();
+    return new Promise(function (ok, gagal) { var r = new FileReader(); r.onload = function (e) { ok(e.target.result); }; r.onerror = function () { gagal(new Error(MESEJ_RALAT)); }; r.readAsArrayBuffer(fail); });
+  }
+  function bukaBuku(fail, o) {
+    o = o || {};
+    if (!fail) return Promise.reject(new Error('Tiada fail dipilih.'));
+    return Promise.resolve(o.muat ? o.muat() : null).then(function () { return bacaPenimbal(fail); }).then(function (buf) {
+      try { return w.XLSX.read(buf, o.cellDates ? { type: 'array', cellDates: true } : { type: 'array' }); }
+      catch (e) { var x = new Error(MESEJ_RALAT); x.asal = e; throw x; }
+    });
+  }
+  function baris(buku, helaian, o) {
+    o = o || {}; if (!buku) return null;
+    var nama = typeof helaian === 'number' ? buku.SheetNames[helaian] : helaian, ws = nama != null ? buku.Sheets[nama] : null;
+    if (!ws) return null;
+    return o.grid ? w.XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }) : w.XLSX.utils.sheet_to_json(ws, o.raw ? { defval: '', raw: true } : { defval: '' });
+  }
+  w.ImportKongsi = { MESEJ_RALAT: MESEJ_RALAT, bukaBuku: bukaBuku, baris: baris };
+})(window);
 </script>
 <!-- PELAYAR-KONGSI:TAMAT -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!--
   LEWAT HARI INI — App Pintu Pagar (Sistem Perekodan Kesalahan Ringan Murid SMKJD)
-  Versi P5.4 · memerlukan Code.gs 17.44 atau lebih baharu. Tablet hanya untuk menanda murid lewat:
+  Versi P5.6 · memerlukan Code.gs 17.44 atau lebih baharu. Tablet hanya untuk menanda murid lewat:
   semua tetapan (paparan, sesi, hantar automatik, bunyi …) dibuat dalam sistem: Tetapan → Peraturan → Lewat Hari Ini.
   Pasang: simpan fail ini sebagai lewat.html di folder GitHub Pages yang SAMA dengan index.html,
           bersama manifest-lewat.json dan ikon sendiri (lewat-favicon.png, lewat-apple-touch-icon.png,
@@ -1045,7 +1280,7 @@ html.matahari #appBg{display:none!important}   /* latar gambar dimatikan dalam m
 <script>
 'use strict';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const VERSI_APP = 'P5.4';
+const VERSI_APP = 'P5.7';
 const SEBAB = ['Bas lewat','Hujan','Bangun lewat','Masalah kenderaan','Urusan keluarga','Lain-lain'];
 const SEBAB_PENDEK = {'Bas lewat':'Bas','Hujan':'Hujan','Bangun lewat':'Bangun','Masalah kenderaan':'Kenderaan','Urusan keluarga':'Keluarga','Lain-lain':'Lain'};
 /* Tetapan tablet ditetapkan dalam sistem (Tetapan → Peraturan → Lewat Hari Ini → App Pintu Pagar) */
@@ -1119,7 +1354,8 @@ mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/
 send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
 laptop:'<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
 mega:'<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
-chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'
+chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'
 };
 (function(){
   const sp=document.createElementNS('http://www.w3.org/2000/svg','svg');
