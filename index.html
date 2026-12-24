@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- PELAYAR-KONGSI:MULA (jangan sunting di sini: sumber dalam blok_pelayar/, jana dengan bina_pelayar.py) -->
 <!-- CSP dijana. Dilangkau dalam Apps Script (HtmlService) kerana Google mengurus kotak pasirnya sendiri. -->
-<script>(function(){if(/(^|\.)(googleusercontent|google)\.com$/.test(location.hostname))return;var m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com https://cdn.jsdelivr.net https://accounts.google.com https://*.github.io; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.googleusercontent.com https://accounts.google.com https://*.github.io; frame-src 'self' https://accounts.google.com blob: data: about:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";document.head.appendChild(m);})();</script>
+<script>(function(){if(/(^|\.)(googleusercontent|google)\.com$/.test(location.hostname))return;var m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com https://cdn.jsdelivr.net https://accounts.google.com https://*.github.io; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.googleusercontent.com https://accounts.google.com https://*.github.io; frame-src 'self' https://accounts.google.com blob: data: about:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";document.head.appendChild(m);})();</script>
 <script>
 /* PUSTAKA LUAR: satu-satunya tempat pustaka JavaScript luar dimuatkan.
    Interface: PustakaLuar.muat(nama) -> Promise<global pustaka>. Manifest (URL, SRI, global) dijana daripada blok_pelayar/pustaka.json;
@@ -196,6 +196,63 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mula); else mula();
 })();
 </script>
+<style id="pelayar-akses">
+/* Hormati tetapan peranti "kurangkan gerakan" (animasi, peralihan, tatal licin) */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+<script>
+/* PELAYAR KONGSI: tema ikut portal, label butang ikon, log ralat pelayar.
+   Penyesuai sistem (pilihan): window.__temaPortal('gelap'|'cerah'), window.__hantarRalat({m, s, t, u}). */
+(function () {
+  var d = document, w = window;
+  var dibingkai = false; try { dibingkai = w.top !== w; } catch (e) { dibingkai = true; }
+
+  // ---- Tema ikut portal (hanya apabila dibuka dalam bingkai portal; pilihan sendiri sistem tidak disimpan semula) ----
+  var temaPortal = null;
+  var mh = /[#&]tema=(gelap|cerah)/.exec(location.hash || '');
+  if (dibingkai && mh) temaPortal = mh[1];
+  function terapTema() { if (temaPortal && typeof w.__temaPortal === 'function') { try { w.__temaPortal(temaPortal); } catch (e) {} } }
+  w.addEventListener('message', function (e) {
+    if (e.source !== w.parent || !e.data || (e.data.portalTema !== 'gelap' && e.data.portalTema !== 'cerah')) return;
+    temaPortal = e.data.portalTema; terapTema();
+  });
+
+  // ---- Label untuk butang/pautan ikon sahaja (pembaca skrin) ----
+  function labelIkon(akar) {
+    var L = (akar || d).querySelectorAll('button:not([aria-label]):not([aria-labelledby]),a[href]:not([aria-label]):not([aria-labelledby]),[role="button"]:not([aria-label]):not([aria-labelledby])');
+    for (var i = 0; i < L.length; i++) {
+      var el = L[i]; if ((el.textContent || '').trim()) continue;
+      var t = el.getAttribute('title') || el.getAttribute('data-tip') || '';
+      if (!t) { var im = el.querySelector('img[alt]'); if (im) t = im.getAttribute('alt'); }
+      if (t) el.setAttribute('aria-label', t);
+    }
+  }
+  var tLabel = null;
+  function jadualLabel() { if (tLabel) return; tLabel = setTimeout(function () { tLabel = null; labelIkon(d); }, 400); }
+
+  // ---- Log ralat pelayar: dihantar senyap kepada backend sistem, maksimum 5 setiap pembukaan ----
+  var dihantar = {}, bil = 0;
+  function laporRalat(m, sumber, timbunan) {
+    m = String(m || '').slice(0, 300);
+    if (!m || /^Script error\.?$/i.test(m) || /ResizeObserver loop/i.test(m) || dihantar[m] || bil >= 5) return;
+    if (typeof w.__hantarRalat !== 'function') return;
+    dihantar[m] = 1; bil++;
+    var r = { m: m, s: String(sumber || '').replace(/^.*\//, '').slice(0, 120), t: String(timbunan || '').split('\n').slice(0, 4).join(' | ').slice(0, 600), u: location.pathname.replace(/^.*\//, '') || 'index.html', a: navigator.userAgent.slice(0, 160) };
+    setTimeout(function () { try { w.__hantarRalat(r); } catch (e) {} }, 1500);
+  }
+  w.addEventListener('error', function (e) { if (e && e.message) laporRalat(e.message, (e.filename || '') + ':' + (e.lineno || 0), e.error && e.error.stack); });
+  w.addEventListener('unhandledrejection', function (e) { var x = e && e.reason; laporRalat('Promise: ' + (x && x.message ? x.message : String(x)), '', x && x.stack); });
+
+  function mula() {
+    terapTema(); labelIkon(d);
+    try { new MutationObserver(jadualLabel).observe(d.body, { childList: true, subtree: true }); } catch (e) {}
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mula); else mula();
+  w.addEventListener('load', function () { terapTema(); setTimeout(terapTema, 1500); });
+})();
+</script>
 <!-- PELAYAR-KONGSI:TAMAT -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sistem Perekodan Kesalahan Ringan Murid</title>
@@ -203,11 +260,12 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   =====================================================================
    SISTEM PEREKODAN KESALAHAN RINGAN MURID — FRONTEND · Versi 2
    GitHub Pages: simpan sebagai index.html bersama manifest.json,
-   sw.js, icon-192.png dan icon-512.png dalam folder yang sama.
+   sw.js, icon-192.png, icon-512.png, apple-touch-icon.png dan
+   spkrm-favicon.png (logo SPKRM, 17.47) dalam folder yang sama.
   =====================================================================
 -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b1d4d">
+<meta name="theme-color" content="#1e3a8a">
 <script>try{var z=localStorage.getItem('dm_fon');if(z&&z!=='1')document.documentElement.style.zoom=z;}catch(e){}</script>
 <script>try{var t=localStorage.getItem('dm_tema');if(t==='gelap'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
@@ -215,8 +273,9 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Rekod Kesalahan">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" id="favicon" href="icon-192.png">
+<link rel="icon" id="favicon" type="image/png" href="spkrm-favicon.png">
 <!-- RUPA-PEREKODAN:MULA (jangan sunting di sini: sumber dalam blok_perekodan/, jana dengan bina_perekodan.py) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style id="app-css">
 
 /* =====================================================================
@@ -227,7 +286,7 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
    Peraturan CSS lain hanya merujuk token ini (var(--…)); tiada nilai hex,
    px fon atau bayang ditulis terus dalam komponen.
 
-   Hala tuju: sistem pejabat sekolah yang padat dan rata.
+   Hala tuju: rupa induk SPP (warna jenama, fon Fraunces + Plus Jakarta Sans, sudut 8–12 px), padat dan rata.
      · warna rata, tiada gradien, tiada kesan kaca (backdrop-filter)
      · garis nipis menggantikan bayang; bayang hanya untuk tetingkap timbul
      · sudut kecil (2–6 px); bentuk pil hanya untuk lencana kiraan
@@ -243,12 +302,12 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
 
 :root {
   /* ---------- 1. Warna jenama (daripada logo SMKJD) ---------- */
-  --jenama:            #1d3f94;   /* biru logo — butang utama, pautan, menu aktif */
-  --jenama-gelap:      #14295f;   /* teks tajuk berjenama, latar gelap */
-  --jenama-hover:      #14295f;   /* hover butang utama */
-  --jenama-lembut:     #e8edf8;   /* latar baris/menu terpilih */
+  --jenama:            #1e3a8a;   /* biru jenama SPP — butang utama, pautan, menu aktif */
+  --jenama-gelap:      #172e6e;   /* teks tajuk berjenama, latar gelap */
+  --jenama-hover:      #172e6e;   /* hover butang utama */
+  --jenama-lembut:     #eff6ff;   /* latar baris/menu terpilih */
   --jenama-merah:      #c8161f;   /* jalur nipis pengepala sahaja (identiti) */
-  --jenama-kuning:     #f2c200;   /* jalur nipis pengepala sahaja (identiti) */
+  --jenama-kuning:     #e8b84b;   /* jalur nipis pengepala sahaja (identiti) */
 
   /* ---------- 2. Permukaan & teks ---------- */
   --latar:             #f4f5f7;   /* latar halaman — rata, tanpa gradien */
@@ -261,7 +320,7 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   --teks-lemah:        #556070;   /* label kecil, maklumat sekunder */
   --teks-songsang:     #ffffff;   /* teks atas --jenama / --jenama-gelap */
   --fokus:             #2f6fde;   /* gelang fokus papan kekunci */
-  --pengepala-latar:   #14295f;   /* jalur pengepala atas — warna rata */
+  --pengepala-latar:   #1e3a8a;   /* jalur pengepala atas — warna rata */
   --pengepala-teks:    #ffffff;
 
   /* ---------- 3. Warna bermakna: tahap kesalahan ---------- */
@@ -278,11 +337,12 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   --berjaya:           #1e7a3a;   --berjaya-latar:    #e6f4ea;
   --amaran:            #8a5300;   --amaran-latar:     #fff4d6;
   --ralat:             #b3191f;   --ralat-latar:      #fbe7e8;
-  --info:              #1d3f94;   --info-latar:       #e8edf8;
+  --info:              #1e3a8a;   --info-latar:       #eff6ff;
   --bahaya:            #b3191f;   /* butang Padam — teks merah, bukan blok merah bercahaya */
 
   /* ---------- 5. Fon ---------- */
-  --fon:        system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fon:        "Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --fon-tajuk:  Fraunces, Georgia, "Times New Roman", serif;   /* tajuk, seperti SPP */
   --fon-angka:  var(--fon);       /* angka jadual menggunakan font-variant-numeric: tabular-nums */
   --fon-cetak:  Arial, Helvetica, sans-serif;   /* cetakan kekal seperti sekarang */
 
@@ -316,9 +376,9 @@ html.perisai-on.perisai-kabur body>*:not(#perisai-tutup):not(#perisai-tera){filt
   --lebar-maks:     1280px;
 
   /* ---------- 7. Sudut, garis, bayang ---------- */
-  --sudut-kecil:  2px;    /* lencana tahap */
-  --sudut:        4px;    /* input, butang, kad (sekarang 14–22px) */
-  --sudut-besar:  6px;    /* tetingkap timbul */
+  --sudut-kecil:  4px;    /* lencana tahap */
+  --sudut:        8px;    /* input, butang, kad (sekarang 14–22px) */
+  --sudut-besar:  12px;    /* tetingkap timbul */
   --sudut-pil:    999px;  /* HANYA lencana kiraan pada menu */
 
   --garis-tebal:  1px;
@@ -798,8 +858,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 /* ---------- Dokumen cetakan rasmi ---------- */
 #printArea{display:none}
 .pd{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:10pt;line-height:1.38;padding:0 2px}
-.pd-lh{display:flex;align-items:center;gap:16px;padding-bottom:8px;border-bottom:3px solid #1d3f94;position:relative;margin-bottom:10px}
-.pd-lh::after{content:"";position:absolute;left:0;right:0;bottom:-6px;border-bottom:1px solid #1d3f94}
+.pd-lh{display:flex;align-items:center;gap:16px;padding-bottom:8px;border-bottom:3px solid #1e3a8a;position:relative;margin-bottom:10px}
+.pd-lh::after{content:"";position:absolute;left:0;right:0;bottom:-6px;border-bottom:1px solid #1e3a8a}
 .pd-lh img{width:74px;height:82px;object-fit:contain;flex:0 0 auto}
 .pd-lh .tx{flex:1;text-align:center;padding-right:74px}
 .pd-sch{font-size:14pt;font-weight:700;color:#0b1d4d;text-transform:uppercase;letter-spacing:.4px;line-height:1.2}
@@ -808,7 +868,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 .pd-sub{text-align:center;font-size:10pt;margin-bottom:4px}
 .pd-meta{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:9.5pt}
 .pd-meta td{padding:2px 4px;vertical-align:top}.pd-meta td.k{width:17%;font-weight:700;white-space:nowrap}.pd-meta td.s{width:2%}
-.pd h4{font-size:10pt;margin:16px 0 6px;color:#0b1d4d;text-transform:uppercase;letter-spacing:.3px;border-left:4px solid #1d3f94;padding-left:7px;break-after:avoid}
+.pd h4{font-size:10pt;margin:16px 0 6px;color:#0b1d4d;text-transform:uppercase;letter-spacing:.3px;border-left:4px solid #1e3a8a;padding-left:7px;break-after:avoid}
 .pd-tbl{width:100%;border-collapse:collapse;font-size:9pt}
 .pd-tbl th,.pd-tbl td{border:1px solid #7a8394;padding:4px 6px;vertical-align:top;text-align:left}
 .pd-tbl th{background:#dfe7f8;color:#0b1d4d;font-weight:700;font-size:8.5pt;text-transform:uppercase}
@@ -826,7 +886,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 .pd .heat{font-size:8pt}.pd .heat td,.pd .heat th{border:1px solid #9aa3b5;padding:3px}
 .rum .pd-tbl{font-size:8.5pt}.rum h4{margin:10px 0 4px}.rum .pd-sign{margin-top:18px}
 .lines div{border-bottom:1px dotted #000;height:20px}
-.pd-tbl tr.grp td{border-top:2px solid #1d3f94}
+.pd-tbl tr.grp td{border-top:2px solid #1e3a8a}
 .pd-sm{font-size:8pt}.pd-sm th{font-size:7.5pt}.pd-sm td,.pd-sm th{padding:3px 4px}
 .pd-in{width:100%;border-collapse:collapse}.pd-in td{border:0;border-bottom:1px dotted #9aa3b5;padding:3px 3px;vertical-align:top}.pd-in tr:last-child td{border-bottom:0}
 .fill{margin-top:9px;display:flex;gap:4px;align-items:flex-end;white-space:nowrap}.fill .dl{flex:1;border-bottom:1px dotted #000;min-width:40px;height:12px}
@@ -882,13 +942,16 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 @keyframes teksMasuk{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes barGerak{0%{left:-40%}100%{left:100%}}
 @media (prefers-reduced-motion:reduce){#splashLogo,#splash .sNama,#splash .sPortal,#splash .sBar,#splash .sBar i,#splash.keluar #splashLogo{animation:none}#splash .sBar i{left:30%}}
+/* Tajuk berserif seperti SPP */
+.hero h2,.login-box h2,.wel-nama,#splash .sNama,.modal-head h3,.pov-head h3{font-family:var(--fon-tajuk);font-weight:600;letter-spacing:-.01em}
 </style>
 <!-- RUPA-PEREKODAN:TAMAT -->
+<style id="logo-sistem-css">/* Logo sistem di sebelah logo sekolah (24 Dis 2026) */.duo-logo{display:flex;align-items:center;justify-content:center;gap:16px}.duo-garis{display:block;flex:none;width:1.5px;align-self:stretch;margin:10px 0;background:currentColor;opacity:.22;border-radius:1px}.duo-garis.terang{background:#fff;opacity:.35}.logo-sistem{flex:none;display:block}.topbar .duo-garis,.duo-kecil .duo-garis{align-self:center;height:28px;margin:0}.topbar .logo-sistem,.duo-kecil .logo-sistem{border-radius:50%;box-shadow:0 0 0 1.5px rgba(232,184,75,.9)}@media(max-width:480px){.topbar .duo-garis{display:none}.topbar .logo-sistem{width:32px;height:32px}}@media print{.logo-sistem,.duo-garis{display:none!important}}</style>
 </head>
 <body>
 
 <div id="splash" role="status" aria-label="Memuatkan sistem"><div class="sIsi">
-  <img id="splashLogo" src="logo.png" alt="" width="132" height="132">
+  <div class="duo-logo"><img id="splashLogo" src="logo.png" alt="" width="132" height="132"><i class="duo-garis terang"></i><svg class="logo-sistem" viewBox="0 0 256 256" width="110" height="110" role="img" aria-label="Logo SPKRM" xmlns="http://www.w3.org/2000/svg"><circle cx="128" cy="128" r="120" fill="#1e3a8a"/><circle cx="128" cy="128" r="108" fill="none" stroke="#e8b84b" stroke-width="3.5"/><g transform="translate(128 128) scale(.9) translate(-128 -134)"><path d="M86 60 H146 L172 86 V198 H86 Z" stroke="#fff" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M146 60 V86 H172 Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><path d="M106 98 H128" stroke="#fff" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M101 168 L128 141 L155 168" stroke="#e8b84b" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
   <p class="sNama" id="splashSek">Sistem Perekodan Kesalahan</p><p class="sPortal" id="splashSis">Ringan Murid</p>
   <div class="sBar"><i></i></div><p class="sSt" id="splashSt"></p>
 </div></div>
@@ -910,7 +973,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 <!-- ========== LOG MASUK ========== -->
 <div id="login" class="login-wrap hidden">
   <div class="login-box">
-    <img id="lgLogo" alt="Logo" width="104" height="104">
+    <div class="duo-logo"><img id="lgLogo" alt="Logo" width="104" height="104"><i class="duo-garis"></i><svg class="logo-sistem" viewBox="0 0 256 256" width="88" height="88" role="img" aria-label="Logo SPKRM" xmlns="http://www.w3.org/2000/svg"><circle cx="128" cy="128" r="120" fill="#1e3a8a"/><circle cx="128" cy="128" r="108" fill="none" stroke="#e8b84b" stroke-width="3.5"/><g transform="translate(128 128) scale(.9) translate(-128 -134)"><path d="M86 60 H146 L172 86 V198 H86 Z" stroke="#fff" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M146 60 V86 H172 Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><path d="M106 98 H128" stroke="#fff" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M101 168 L128 141 L155 168" stroke="#e8b84b" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
     <h2 id="lgSchool">Memuatkan…</h2>
     <div class="muted" id="lgSys">Sistem Perekodan Kesalahan Ringan Murid</div>
     <form id="lgForm">
@@ -929,7 +992,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 <!-- ========== WAJIB TUKAR KATA LALUAN ========== -->
 <div id="pwc" class="login-wrap hidden">
   <div class="login-box">
-    <img id="pwLogo" alt="Logo" width="104" height="104">
+    <div class="duo-logo"><img id="pwLogo" alt="Logo" width="104" height="104"><i class="duo-garis"></i><svg class="logo-sistem" viewBox="0 0 256 256" width="88" height="88" role="img" aria-label="Logo SPKRM" xmlns="http://www.w3.org/2000/svg"><circle cx="128" cy="128" r="120" fill="#1e3a8a"/><circle cx="128" cy="128" r="108" fill="none" stroke="#e8b84b" stroke-width="3.5"/><g transform="translate(128 128) scale(.9) translate(-128 -134)"><path d="M86 60 H146 L172 86 V198 H86 Z" stroke="#fff" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M146 60 V86 H172 Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><path d="M106 98 H128" stroke="#fff" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M101 168 L128 141 L155 168" stroke="#e8b84b" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
     <h2>Tukar Kata Laluan</h2>
     <div class="muted">Untuk keselamatan, sila tetapkan kata laluan baharu sebelum menggunakan sistem.</div>
     <form id="pwForm">
@@ -950,7 +1013,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 <div id="welcome" class="wel hidden"></div>
 <div id="app" class="hidden">
   <header class="topbar">
-    <img id="hdLogo" alt="Logo" width="46" height="46">
+    <img id="hdLogo" alt="Logo" width="46" height="46"><i class="duo-garis"></i><svg class="logo-sistem" viewBox="0 0 256 256" width="40" height="40" role="img" aria-label="Logo SPKRM" xmlns="http://www.w3.org/2000/svg"><circle cx="128" cy="128" r="124" fill="#1e3a8a"/><g transform="translate(128 128) scale(1.08) translate(-128 -134)"><path d="M86 60 H146 L172 86 V198 H86 Z" stroke="#fff" fill="none" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><path d="M146 60 V86 H172 Z" fill="#fff" stroke="#fff" stroke-width="17" stroke-linejoin="round"/><path d="M106 98 H128" stroke="#fff" fill="none" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><path d="M101 168 L128 141 L155 168" stroke="#e8b84b" fill="none" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
     <div class="brand"><b id="hdSchool"></b><small id="hdSys"></small></div>
     <button class="instbtn" id="btnTema" title="Tukar tema cerah / gelap" data-ik="moon"></button>
     <button class="instbtn hidden" id="btnInstall" data-ik="phone" data-ik-gap="1">Pasang</button>
@@ -993,7 +1056,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.45';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.48';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -1199,7 +1262,7 @@ function needXLSX(){ return loadJS('xlsx@0.20.3').then(()=>patchXLSX()); }
 /* ---------- Tema cerah / gelap ---------- */
 const mqDark=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
 function applyTheme(){
-  const t=LS.get('dm_tema')||'cerah', dark=t==='gelap'||(t==='auto'&&mqDark&&mqDark.matches);
+  const t=window.__temaPaksa||LS.get('dm_tema')||'cerah', dark=t==='gelap'||(t==='auto'&&mqDark&&mqDark.matches);   // __temaPaksa: tema portal apabila dibuka dalam bingkai
   document.documentElement.dataset.theme=dark?'dark':'light';
   const m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=dark?'#050b1c':'#0b1d4d';
   const b=$('#btnTema'); if(b){ b.innerHTML=ik(dark?'sun':'moon'); b.title=dark?'Tukar ke tema cerah':'Tukar ke tema gelap'; }
@@ -1453,7 +1516,7 @@ function pasangSandaranLogo(img){
 function applyBrand(school, sys, logo){
   const src = logo || DEF_LOGO;
   ['#lgLogo','#hdLogo','#pwLogo','#welLogo'].forEach(s=>{ const el=$(s); if(!el) return; pasangSandaranLogo(el); delete el.dataset.sandaran; el.src=src; });
-  if(logo) $('#favicon').href=logo;
+  // 17.47: ikon tab kekal logo SPKRM; logo sekolah hanya di dalam paparan.
   $('#lgSchool').textContent = school || 'Sistem Perekodan Kesalahan Ringan Murid';
   $('#hdSchool').textContent = school || '';
   $('#lgSys').textContent = $('#hdSys').textContent = sys || 'Sistem Perekodan Kesalahan Ringan Murid';
@@ -2138,7 +2201,7 @@ function showWelcome(){
   if(sahOn()&&S.menunggu) info.push(`${S.menunggu} rekod menunggu pengesahan`);
   if(can('SAHKAN')&&S.lewat&&S.lewat.menunggu) info.push(`${S.lewat.menunggu} rekod lewat menunggu pengesahan`);
   w.innerHTML=`<div class="wel-box">
-    <img id="welLogo" src="${S.logo||LOGO_MEMORI||DEF_LOGO}" alt="" width="96" height="96">
+    <div class="duo-logo"><img id="welLogo" src="${S.logo||LOGO_MEMORI||DEF_LOGO}" alt="" width="96" height="96"><i class="duo-garis terang"></i><svg class="logo-sistem" viewBox="0 0 256 256" width="80" height="80" role="img" aria-label="Logo SPKRM" xmlns="http://www.w3.org/2000/svg"><circle cx="128" cy="128" r="120" fill="#1e3a8a"/><circle cx="128" cy="128" r="108" fill="none" stroke="#e8b84b" stroke-width="3.5"/><g transform="translate(128 128) scale(.9) translate(-128 -134)"><path d="M86 60 H146 L172 86 V198 H86 Z" stroke="#fff" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M146 60 V86 H172 Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><path d="M106 98 H128" stroke="#fff" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M101 168 L128 141 L155 168" stroke="#e8b84b" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
     <div class="wel-salam"><span>${sl.i}</span>${sl.t}</div>
     <div class="wel-nama">${esc(S.user.Nama)}</div>
     <div class="wel-jwt">${esc(jawatanUser())}</div>
@@ -3640,6 +3703,8 @@ async function printRumusan(){
         <div><h4>Kelas paling kerap</h4><table class="pd-tbl"><tbody>${top(d.ikutKelas.slice().sort((a,b)=>b.bil-a.bil),5)}</tbody></table></div></div>
       <h4>Murid memerlukan perhatian (10 teratas)</h4><table class="pd-tbl"><thead><tr><th class="c">#</th><th>Nama murid</th><th>Kelas</th><th class="r">Kesalahan</th><th class="c">Tahap</th></tr></thead><tbody>
         ${d.topMurid.slice(0,10).map((m,i)=>`<tr><td class="c">${i+1}</td><td>${esc(m.NamaPenuh)}</td><td>${esc(m.Kelas)}</td><td class="r">${m.bil}</td><td class="c">${pdTag(m.tahap)}</td></tr>`).join('')||'<tr><td colspan="5" class="c">Tiada data.</td></tr>'}</tbody></table>
+      ${d.kelewatan&&d.kelewatan.jumlah?`<div class="pd-2col"><div><h4>Kelewatan mengikut kelas (${d.kelewatan.jumlah} disahkan${p.kelewatan?' '+dl(d.kelewatan.jumlah,p.kelewatan.jumlah):''})</h4><table class="pd-tbl"><tbody>${top(d.kelewatan.ikutKelas,5)}</tbody></table></div>
+        <div><h4>Kelewatan mengikut sebab</h4><table class="pd-tbl"><tbody>${top(d.kelewatan.ikutSebab,5)}</tbody></table></div></div>`:''}
       <h4>Pemerhatian</h4><div style="font-size:9.5pt">• Waktu paling kerap: <b>${puncak&&puncak.bil?esc(puncak.label)+' ('+puncak.bil+' kes)':'-'}</b> · Hari paling kerap: <b>${hariP&&hariP.bil?esc(hariP.label)+' ('+hariP.bil+' kes)':'-'}</b> · Sumber utama: <b>${(d.ikutSumber||[]).filter(x=>x.label!=='(Tiada)')[0]?esc(d.ikutSumber.filter(x=>x.label!=='(Tiada)')[0].label)+' ('+d.ikutSumber.filter(x=>x.label!=='(Tiada)')[0].bil+')':'-'}</b> · Sesi pagi ${d.sesi.Pagi} / petang ${d.sesi.Petang}.</div>
       <h4>Isu & cadangan tindakan</h4><div class="lines"><div></div><div></div><div></div><div></div></div>`,
       tandatangan:[['Disediakan oleh',S.user.Nama,S.user.Jawatan||''],['Disahkan oleh','',S.set.JawatanPengesah||'Penolong Kanan HEM']]});
@@ -3812,6 +3877,8 @@ async function genReport(){
       <div class="card"><h3>${ik('pin',1)}Sumber Kesalahan</h3>${bars(d.ikutSumber||[])}</div>
       <div class="card"><h3>${ik('building',1)}Lokasi Kejadian</h3>${bars((d.ikutLokasi||[]).filter(x=>x.label!=='(Tiada)'),'Tiada lokasi direkodkan.')}${(d.ikutLokasi||[]).some(x=>x.label==='(Tiada)')?`<div class="muted" style="margin-top:6px">${d.ikutLokasi.find(x=>x.label==='(Tiada)').bil} rekod tanpa lokasi.</div>`:''}</div>
       <div class="card"><h3>Mengikut Hari</h3>${bars(d.ikutHari.filter(x=>x.bil||(x.label!=='Sabtu'&&x.label!=='Ahad')))}</div>
+      ${d.kelewatan?`<div class="card"><h3>${ik('clock',1)}Kelewatan Mengikut Kelas</h3><div class="muted" style="margin:-4px 0 8px">${d.kelewatan.jumlah} kelewatan disahkan · ${d.kelewatan.murid} murid · ${d.kelewatan.dikira} dikira</div>${bars(d.kelewatan.ikutKelas,'Tiada kelewatan disahkan dalam tempoh ini.')}</div>
+      <div class="card"><h3>${ik('clock',1)}Kelewatan Mengikut Sebab</h3>${bars(d.kelewatan.ikutSebab,'Tiada kelewatan disahkan dalam tempoh ini.')}</div>`:''}
       ${d.ikutKitaran?`<div class="card"><h3>${ik('repeat',1)}Murid Mengikut Kitaran</h3>${bars(d.ikutKitaran)}<div class="muted" style="margin-top:6px">Kitaran semasa murid yang terlibat dalam tempoh ini. Kitaran 2 ke atas = murid yang telah mengulangi Ringan → Sederhana → Berat.</div></div>`:''}
     </div>
     <div class="card"><h3>${ik('grad',1)}Mengikut Tingkatan</h3><div class="tw"><table class="tbl"><thead><tr><th>Tingkatan</th><th class="right">Murid terlibat</th><th class="right">Ringan</th><th class="right">Sederhana</th><th class="right">Berat</th><th class="right">Jumlah</th><th style="width:30%"></th></tr></thead><tbody>
@@ -5078,6 +5145,8 @@ init();
 <script>
 // Perisai: siapa pengguna semasa (null = belum log masuk). Pentadbir dikecualikan daripada tera air, kabur, sekatan cetak dan alat pembangun.
 window.__perisaiJenama = function () { var n = document.getElementById('hdSys'); return { logo: (typeof S !== 'undefined' && S.logo) || (typeof LOGO_MEMORI !== 'undefined' && LOGO_MEMORI) || (typeof DEF_LOGO !== 'undefined' ? DEF_LOGO : ''), nama: (n && n.textContent.trim()) || 'Sistem Perekodan Kesalahan Ringan Murid' }; };
+window.__temaPortal = function (t) { window.__temaPaksa = t === 'gelap' ? 'gelap' : 'cerah'; try { applyTheme(); } catch (e) {} };
+window.__hantarRalat = function (r) { try { apiRaw('logRalat', r, { senyap: true }).catch(() => {}); } catch (e) {} };
 window.__perisaiPengguna = function () { return typeof sesiSiapa === 'function' ? sesiSiapa() : null; };
 </script>
 </body>
