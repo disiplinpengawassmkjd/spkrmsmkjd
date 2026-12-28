@@ -415,6 +415,8 @@ html.mod-ringan.ada-latar{--latar-url:none!important}
               · pantauAktiviti(adaSesi) · pantauSegerak(status)   status() -> {belum, luar} | null (tiada sesi) */
 (function (w, d) {
   var dalamBingkai = (function () { try { return !!(w.parent && w.parent !== w); } catch (e) { return true; } })();
+  // 285 (mod hari pelancaran): portal menghantar #ringan=1 -> semakan berkala dijarangkan supaya kuota tidak cepat habis
+  var ringan = /[#&]ringan=1/.test(String(w.location.hash || '')), GANDA = ringan ? 3 : 1;
   var bingkai = { hantar: function (o) { try { w.parent.postMessage(o, '*'); } catch (e) {} } };
   var tab = { urlPortal: function () { try { var G = w.__portalGerbang__; return G && G.url ? G.url() : ''; } catch (e) { return ''; } },
     pergi: function (url) { try { w.location.replace(url); } catch (e) {} } };
@@ -428,7 +430,7 @@ html.mod-ringan.ada-latar{--latar-url:none!important}
   var aktifDipasang = false;
   function pantauAktiviti(adaSesi) {   // 252: sekali seminit, supaya portal tidak log keluar kerana "tidak aktif"
     if (!dalamBingkai || aktifDipasang) return; aktifDipasang = true; var akhir = 0;
-    var maklum = function () { try { if (!adaSesi()) return; } catch (e) { return; } var t = Date.now(); if (t - akhir < 60000) return; akhir = t; bingkai.hantar({ portal: 'aktif' }); };
+    var maklum = function () { try { if (!adaSesi()) return; } catch (e) { return; } var t = Date.now(); if (t - akhir < 60000 * GANDA) return; akhir = t; bingkai.hantar({ portal: 'aktif' }); };
     ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(function (ev) { d.addEventListener(ev, maklum, { passive: true, capture: true }); });
   }
   var segerakDipasang = false;
@@ -438,9 +440,17 @@ html.mod-ringan.ada-latar{--latar-url:none!important}
       var s; try { s = status(); } catch (e) { s = null; } if (!s) return;
       var o = { portal: 'segerak', belum: Number(s.belum) || 0, luar: !!s.luar || navigator.onLine === false }, k = JSON.stringify(o);
       if (k === akhir) return; akhir = k; bingkai.hantar(o);
-    }, 10000);
+    }, 10000 * GANDA);
   }
-  w.SaluranPortal = { dalamBingkai: dalamBingkai, isyarat: isyarat, keluar: keluar, pantauAktiviti: pantauAktiviti, pantauSegerak: pantauSegerak,
+  /** 290: laporkan masalah melalui portal (borang Laporkan masalah portal dibuka dengan nama sistem, skrin dan versi). */
+  function lapor(o) {
+    o = o || {}; var m = { portal: 'lapor', sistem: String(o.sistem || '').slice(0, 60), skrin: String(o.skrin || '').slice(0, 80), versi: String(o.versi || '').slice(0, 30) };
+    if (dalamBingkai) { bingkai.hantar(m); return 'bingkai'; }
+    var url = tab.urlPortal(); if (!url) return '';
+    w.open(url.split('#')[0] + '#lapor=' + encodeURIComponent([m.sistem, m.skrin, m.versi].join('|')), '_blank', 'noopener');
+    return 'tab';
+  }
+  w.SaluranPortal = { dalamBingkai: dalamBingkai, ringan: ringan, isyarat: isyarat, keluar: keluar, pantauAktiviti: pantauAktiviti, pantauSegerak: pantauSegerak, lapor: lapor,
     _adapter: { bingkai: bingkai, tab: tab } };   // _adapter: untuk ujian sahaja
 })(window, document);
 </script>
@@ -486,6 +496,15 @@ html.mod-ringan.ada-latar{--latar-url:none!important}
     return o.grid ? w.XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }) : w.XLSX.utils.sheet_to_json(ws, o.raw ? { defval: '', raw: true } : { defval: '' });
   }
   w.ImportKongsi = { MESEJ_RALAT: MESEJ_RALAT, bukaBuku: bukaBuku, baris: baris };
+})(window);
+</script>
+<script>
+/* MESEJ KONGSI (285): ralat kuota / sibuk Google Apps Script diterjemah kepada mesej yang difahami pengguna.
+   Interface: MesejKongsi.mesra(teks) -> teks (tidak berubah jika bukan ralat sibuk) */
+(function (w) {
+  var SIBUK = /too many times|Service invoked|simultaneous invocations|Exceeded maximum execution time|Lock timeout|timed out waiting for lock|Service Spreadsheets timed out|Service unavailable|Bandwidth quota|rate limit|Quota exceeded|kuota/i;
+  function mesra(t) { t = String(t == null ? '' : t); return SIBUK.test(t) ? 'Sistem sedang sibuk kerana ramai pengguna serentak. Tunggu seminit dan cuba lagi.' : t; }
+  w.MesejKongsi = { mesra: mesra, SIBUK: SIBUK };
 })(window);
 </script>
 <!-- PELAYAR-KONGSI:TAMAT -->
@@ -1280,7 +1299,7 @@ html[data-theme="dark"] .badge.b-DITOLAK,html[data-theme="dark"] .badge.b-off,ht
     <div class="brand"><b id="hdSchool"></b><small id="hdSys"></small></div>
     <button class="instbtn" id="btnTema" title="Tukar tema cerah / gelap" data-ik="moon"></button>
     <button class="instbtn hidden" id="btnInstall" data-ik="phone" data-ik-gap="1">Pasang</button>
-    <div class="uinfo"><b id="hdUser"></b><br><span id="hdRole" class="hd-jwt"></span><br><button id="btnOut">Log Keluar</button></div>
+    <div class="uinfo"><b id="hdUser"></b><br><span id="hdRole" class="hd-jwt"></span><br><button id="btnLapor" title="Hantar laporan masalah kepada pentadbir melalui Portal SMKJD">Lapor masalah</button> <button id="btnOut">Log Keluar</button></div>
   </header>
   <div id="latBar" class="lat hidden" data-ik="flask" data-ik-gap="1"><b>MOD LATIHAN</b> — data contoh sahaja, tidak menjejaskan data sebenar <button id="latOff">Keluar mod latihan</button></div>
   <div id="sysBar" class="sysb hidden" role="status"></div>
@@ -1319,7 +1338,7 @@ html[data-theme="dark"] .badge.b-DITOLAK,html[data-theme="dark"] .badge.b-off,ht
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.57';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.58';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -1597,7 +1616,7 @@ async function apiRaw(action,data,opt){
       try{ res = await r.json(); }
       catch(e){ const er=new Error('Pelayan sedang sibuk atau tidak dapat dihubungi. Sila cuba sebentar lagi.'); er.code='SIBUK'; throw er; }
     }
-    if(!res.ok){ const e=new Error(res.error||'Ralat tidak diketahui.'); e.code=res.code; throw e; }
+    if(!res.ok){ const e=new Error(MesejKongsi.mesra(res.error||'Ralat tidak diketahui.')); e.code=res.code; throw e; }   // 17.58 (285): ralat kuota -> mesej mesra
     return unpack(res.data);
   }catch(e){
     if(e.code==='AUTH' && action!=='login' && action!=='loginGoogle') endSession();
@@ -2429,6 +2448,8 @@ $('#pwForm').onsubmit = async e=>{
   finally{ $('#pwBtn').disabled=false; }
 };
 $('#pwOut').onclick = async()=>{ try{ await api('logout'); }catch(e){} endSession(); };
+// 17.58 (290): Laporkan masalah melalui Portal SMKJD (nama skrin dan versi dihantar bersama)
+$('#btnLapor').onclick=()=>{ const r=SaluranPortal.lapor({ sistem:'Sistem Perekodan', skrin:String(S.view||''), versi:APP_VERSI }); if(!r) toast('Buka sistem melalui Portal SMKJD untuk melaporkan masalah.','err'); };
 $('#btnOut').onclick = async()=>{ if(HR.bil() && !await ask(`Terdapat ${HR.bil()} rekod luar talian yang belum dihantar. Rekod ini akan dihantar apabila anda log masuk semula pada peranti ini. Log keluar juga?`,'Log Keluar')) return; try{ await api('logout'); }catch(e){} endSession(); kembaliKePortal(); };
 /* 17.51: log keluar oleh pengguna -> kembali ke Portal SMKJD (dalam bingkai: maklumkan portal; dalam tab: buka laman portal). */
 function kembaliKePortal(){ SaluranPortal.keluar('Sistem Perekodan'); }   // seni bina 2: Saluran Portal (blok kongsi)
@@ -2544,7 +2565,7 @@ function bootData(d,opt){
 
 /* =====================================================================
    LEWAT HARI INI (17.38) — rekod murid lewat di pintu pagar, pengesahan guru, laporan
-   Setiap N kelewatan "Dikira" (Tetapan → Peraturan, lalai 3) dalam tahun kalendar yang sama dijana oleh pelayan
+   Setiap N kelewatan "Dikira" (Tetapan → Sekolah → Umum & Logo, lalai 3) dalam tahun kalendar yang sama dijana oleh pelayan
    sebagai SATU kesalahan ringan "Lewat ke sekolah". Semua kebenaran disemak di pelayan.
    ===================================================================== */
 /* ---------- Dua sesi (17.42): tingkatan → sesi; sama seperti tingkatanKelas_ di pelayan ---------- */
@@ -2873,7 +2894,7 @@ const lewatAppUrl=()=>{ try{ return new URL('lewat.html',location.href.split('#'
 async function lwPeranti(){
   $('#lwBody').innerHTML=`<div class="card"><h3>${ik('laptop',1)}Peranti Pintu Pagar</h3>
     <div class="info">App khas <b>Lewat Hari Ini</b> untuk tablet di pintu pagar: buka <a href="${esc(lewatAppUrl())}" target="_blank" rel="noopener"><b>${esc(lewatAppUrl())}</b></a> pada tablet, pasang ke skrin utama (menu pelayar → <i>Tambah ke skrin utama / Pasang aplikasi</i>), kemudian daftarkan dengan kod di bawah.
-    Tablet kekal berdaftar; pengawas bertugas memilih nama dan memasukkan PIN sendiri. Rekod disimpan atas nama pengawas dan berstatus Menunggu seperti biasa.<br>Tetapan tablet (paparan, sesi, hantar automatik, bunyi) dibuat di <b>Tetapan → Peraturan → Lewat Hari Ini → App Pintu Pagar</b>.<br>Disyorkan: hidupkan <b>Pin skrin / Penyematan apl</b> di tablet Android (Tetapan → Keselamatan) supaya app tidak boleh ditutup oleh murid.</div>
+    Tablet kekal berdaftar; pengawas bertugas memilih nama dan memasukkan PIN sendiri. Rekod disimpan atas nama pengawas dan berstatus Menunggu seperti biasa.<br>Tetapan tablet (paparan, sesi, hantar automatik, bunyi) dibuat di <b>Tetapan → Sekolah → Umum &amp; Logo → Lewat Hari Ini → App Pintu Pagar</b>.<br>Disyorkan: hidupkan <b>Pin skrin / Penyematan apl</b> di tablet Android (Tetapan → Keselamatan) supaya app tidak boleh ditutup oleh murid.</div>
     <div class="row" style="margin-top:10px"><div><label for="ppNama">Nama peranti</label><input id="ppNama" maxlength="40" placeholder="Cth: Tab Pintu Pagar Utama"></div>
       <button class="btn" id="ppKod" style="flex:0 0 auto;align-self:flex-end">${ik('plus',1)}Daftar peranti baharu</button></div>
     <div id="ppOut"></div>
@@ -2885,7 +2906,7 @@ async function lwPeranti(){
     if(!$('#ppTbl')) return;
     const lama=t=>{ if(!t) return 'Belum pernah'; const p=t.split(/[- :]/).map(Number), m=Math.round((Date.now()-new Date(p[0],p[1]-1,p[2],p[3],p[4],p[5]||0).getTime())/60000); return m<2?'Baru sahaja':m<60?m+' minit lalu':m<1440?Math.round(m/60)+' jam lalu':Math.round(m/1440)+' hari lalu'; };
     const bat=b=>{ if(!b) return '<span class="muted">—</span>'; const n=parseInt(b,10), cas=/\+/.test(b); return `<span class="badge ${n<20&&!cas?'b-BELUM':'b-SELESAI'}">${ik('pulse',1)}${n}%${cas?' · mengecas':''}</span>`; };
-    $('#ppTbl').innerHTML=(r.latihan?`<div class="info warn" style="margin-bottom:8px">${ik('flask',1)}<b>Mod latihan tablet sedang hidup.</b> Semua tablet menggunakan data latihan; rekod tidak masuk ke data sebenar. Matikan di Tetapan → Peraturan → Lewat Hari Ini → App Pintu Pagar.</div>`:'')+(r.peranti.length?`<table class="tbl"><thead><tr><th>Peranti</th><th>Didaftar</th><th>Terakhir disegerakkan</th><th>Bateri</th><th>Belum dihantar</th><th>Status</th><th></th></tr></thead><tbody>${r.peranti.map(p=>`<tr><td><b>${esc(p.Nama)}</b>${p.Versi?`<div class="muted">App ${esc(p.Versi)}</div>`:''}</td><td>${esc(fmtD(p.Dicipta))}<div class="muted">${esc(p.DiciptaOleh||'')}</div></td><td>${esc(lama(p.TerakhirSegerak))}<div class="muted">Rekod terakhir: ${esc(fmtD(p.TerakhirGuna))}</div></td><td>${bat(p.Bateri)}</td><td>${+p.BelumDihantar?`<span class="badge b-BELUM">${esc(p.BelumDihantar)} rekod</span>`:'<span class="muted">0</span>'}</td><td>${p.Aktif==='YA'?'<span class="badge b-on">Aktif</span>':'<span class="badge b-off">Dibatalkan</span>'}</td><td>${p.Aktif==='YA'?`<button class="btn red sm" data-pb="${esc(p.ID)}">Batalkan</button>`:''}</td></tr>`).join('')}</tbody></table><div class="muted" style="margin-top:6px">Tablet menghantar status setiap 3 minit semasa app dibuka. "Belum dihantar" = rekod dalam tablet yang menunggu internet.</div>`:'<div class="muted">Belum ada peranti didaftarkan.</div>');
+    $('#ppTbl').innerHTML=(r.latihan?`<div class="info warn" style="margin-bottom:8px">${ik('flask',1)}<b>Mod latihan tablet sedang hidup.</b> Semua tablet menggunakan data latihan; rekod tidak masuk ke data sebenar. Matikan di Tetapan → Sekolah → Umum &amp; Logo → Lewat Hari Ini → App Pintu Pagar.</div>`:'')+(r.peranti.length?`<table class="tbl"><thead><tr><th>Peranti</th><th>Didaftar</th><th>Terakhir disegerakkan</th><th>Bateri</th><th>Belum dihantar</th><th>Status</th><th></th></tr></thead><tbody>${r.peranti.map(p=>`<tr><td><b>${esc(p.Nama)}</b>${p.Versi?`<div class="muted">App ${esc(p.Versi)}</div>`:''}</td><td>${esc(fmtD(p.Dicipta))}<div class="muted">${esc(p.DiciptaOleh||'')}</div></td><td>${esc(lama(p.TerakhirSegerak))}<div class="muted">Rekod terakhir: ${esc(fmtD(p.TerakhirGuna))}</div></td><td>${bat(p.Bateri)}</td><td>${+p.BelumDihantar?`<span class="badge b-BELUM">${esc(p.BelumDihantar)} rekod</span>`:'<span class="muted">0</span>'}</td><td>${p.Aktif==='YA'?'<span class="badge b-on">Aktif</span>':'<span class="badge b-off">Dibatalkan</span>'}</td><td>${p.Aktif==='YA'?`<button class="btn red sm" data-pb="${esc(p.ID)}">Batalkan</button>`:''}</td></tr>`).join('')}</tbody></table><div class="muted" style="margin-top:6px">Tablet menghantar status setiap 3 minit semasa app dibuka. "Belum dihantar" = rekod dalam tablet yang menunggu internet.</div>`:'<div class="muted">Belum ada peranti didaftarkan.</div>');
     $('#ppPin').innerHTML=r.pengawas.length?`<table class="tbl"><thead><tr><th>Pengawas</th><th>Rekod lewat</th><th>PIN</th><th></th></tr></thead><tbody>${r.pengawas.map(p=>`<tr><td>${esc(p.Nama)}<div class="muted">${esc(p.Jawatan||'')}</div></td><td>${p.boleh?'<span class="badge b-on">Dibenarkan</span>':'<span class="badge b-off">Tiada kebenaran</span>'}</td><td>${p.pin?'Ditetapkan '+esc(fmtD(p.pin)):'<span class="muted">Belum ditetapkan</span>'}</td><td class="nowrap"><button class="btn sec sm" data-ps="${esc(p.ID)}">Tetapkan PIN</button>${p.pin?` <button class="btn red sm" data-pd="${esc(p.ID)}">Padam</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="muted">Tiada akaun pengawas aktif.</div>';
     $('#ppTbl').querySelectorAll('[data-pb]').forEach(b=>b.onclick=async()=>{ if(!await ask('Batalkan peranti ini? Tablet itu tidak lagi boleh merekod sehingga didaftarkan semula. Rekod yang belum dihantar dari tablet itu tidak dapat dihantar.','Batalkan','red')) return; try{ lukis(await api('perantiBatal',{ID:b.dataset.pb})); toast('Peranti dibatalkan.','ok'); }catch(e){ toast(e.message,'err'); } });
     $('#ppPin').querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{ const p=r.pengawas.find(x=>x.ID===b.dataset.ps);
