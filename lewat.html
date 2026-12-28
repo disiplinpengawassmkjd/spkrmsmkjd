@@ -415,6 +415,8 @@ html.mod-ringan.ada-latar{--latar-url:none!important}
               · pantauAktiviti(adaSesi) · pantauSegerak(status)   status() -> {belum, luar} | null (tiada sesi) */
 (function (w, d) {
   var dalamBingkai = (function () { try { return !!(w.parent && w.parent !== w); } catch (e) { return true; } })();
+  // 285 (mod hari pelancaran): portal menghantar #ringan=1 -> semakan berkala dijarangkan supaya kuota tidak cepat habis
+  var ringan = /[#&]ringan=1/.test(String(w.location.hash || '')), GANDA = ringan ? 3 : 1;
   var bingkai = { hantar: function (o) { try { w.parent.postMessage(o, '*'); } catch (e) {} } };
   var tab = { urlPortal: function () { try { var G = w.__portalGerbang__; return G && G.url ? G.url() : ''; } catch (e) { return ''; } },
     pergi: function (url) { try { w.location.replace(url); } catch (e) {} } };
@@ -428,7 +430,7 @@ html.mod-ringan.ada-latar{--latar-url:none!important}
   var aktifDipasang = false;
   function pantauAktiviti(adaSesi) {   // 252: sekali seminit, supaya portal tidak log keluar kerana "tidak aktif"
     if (!dalamBingkai || aktifDipasang) return; aktifDipasang = true; var akhir = 0;
-    var maklum = function () { try { if (!adaSesi()) return; } catch (e) { return; } var t = Date.now(); if (t - akhir < 60000) return; akhir = t; bingkai.hantar({ portal: 'aktif' }); };
+    var maklum = function () { try { if (!adaSesi()) return; } catch (e) { return; } var t = Date.now(); if (t - akhir < 60000 * GANDA) return; akhir = t; bingkai.hantar({ portal: 'aktif' }); };
     ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(function (ev) { d.addEventListener(ev, maklum, { passive: true, capture: true }); });
   }
   var segerakDipasang = false;
@@ -438,9 +440,17 @@ html.mod-ringan.ada-latar{--latar-url:none!important}
       var s; try { s = status(); } catch (e) { s = null; } if (!s) return;
       var o = { portal: 'segerak', belum: Number(s.belum) || 0, luar: !!s.luar || navigator.onLine === false }, k = JSON.stringify(o);
       if (k === akhir) return; akhir = k; bingkai.hantar(o);
-    }, 10000);
+    }, 10000 * GANDA);
   }
-  w.SaluranPortal = { dalamBingkai: dalamBingkai, isyarat: isyarat, keluar: keluar, pantauAktiviti: pantauAktiviti, pantauSegerak: pantauSegerak,
+  /** 290: laporkan masalah melalui portal (borang Laporkan masalah portal dibuka dengan nama sistem, skrin dan versi). */
+  function lapor(o) {
+    o = o || {}; var m = { portal: 'lapor', sistem: String(o.sistem || '').slice(0, 60), skrin: String(o.skrin || '').slice(0, 80), versi: String(o.versi || '').slice(0, 30) };
+    if (dalamBingkai) { bingkai.hantar(m); return 'bingkai'; }
+    var url = tab.urlPortal(); if (!url) return '';
+    w.open(url.split('#')[0] + '#lapor=' + encodeURIComponent([m.sistem, m.skrin, m.versi].join('|')), '_blank', 'noopener');
+    return 'tab';
+  }
+  w.SaluranPortal = { dalamBingkai: dalamBingkai, ringan: ringan, isyarat: isyarat, keluar: keluar, pantauAktiviti: pantauAktiviti, pantauSegerak: pantauSegerak, lapor: lapor,
     _adapter: { bingkai: bingkai, tab: tab } };   // _adapter: untuk ujian sahaja
 })(window, document);
 </script>
@@ -486,6 +496,15 @@ html.mod-ringan.ada-latar{--latar-url:none!important}
     return o.grid ? w.XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }) : w.XLSX.utils.sheet_to_json(ws, o.raw ? { defval: '', raw: true } : { defval: '' });
   }
   w.ImportKongsi = { MESEJ_RALAT: MESEJ_RALAT, bukaBuku: bukaBuku, baris: baris };
+})(window);
+</script>
+<script>
+/* MESEJ KONGSI (285): ralat kuota / sibuk Google Apps Script diterjemah kepada mesej yang difahami pengguna.
+   Interface: MesejKongsi.mesra(teks) -> teks (tidak berubah jika bukan ralat sibuk) */
+(function (w) {
+  var SIBUK = /too many times|Service invoked|simultaneous invocations|Exceeded maximum execution time|Lock timeout|timed out waiting for lock|Service Spreadsheets timed out|Service unavailable|Bandwidth quota|rate limit|Quota exceeded|kuota/i;
+  function mesra(t) { t = String(t == null ? '' : t); return SIBUK.test(t) ? 'Sistem sedang sibuk kerana ramai pengguna serentak. Tunggu seminit dan cuba lagi.' : t; }
+  w.MesejKongsi = { mesra: mesra, SIBUK: SIBUK };
 })(window);
 </script>
 <!-- PELAYAR-KONGSI:TAMAT -->
@@ -1280,7 +1299,7 @@ html.matahari #appBg{display:none!important}   /* latar gambar dimatikan dalam m
 <script>
 'use strict';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const VERSI_APP = 'P5.7';
+const VERSI_APP = 'P5.8';
 const SEBAB = ['Bas lewat','Hujan','Bangun lewat','Masalah kenderaan','Urusan keluarga','Lain-lain'];
 const SEBAB_PENDEK = {'Bas lewat':'Bas','Hujan':'Hujan','Bangun lewat':'Bangun','Masalah kenderaan':'Kenderaan','Urusan keluarga':'Keluarga','Lain-lain':'Lain'};
 /* Tetapan tablet ditetapkan dalam sistem (Tetapan → Peraturan → Lewat Hari Ini → App Pintu Pagar) */
