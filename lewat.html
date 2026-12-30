@@ -947,6 +947,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 .tabs button.on{background:var(--jenama);color:var(--teks-songsang);border-color:var(--jenama);box-shadow:none}
 .tabs.tKump{margin-bottom:8px}
 /* Lewat Hari Ini (17.38): butang besar untuk telefon */
+.lwIhsan{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin:6px 0 2px}.lwIhsan>span{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tpPortal{border-left:4px solid var(--jenama,#1e3a8a)}.tpGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}.tpItem{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--garis,#e2e8f0);border-radius:10px;background:var(--muka,#fff);font-size:14px}.tpItem>div{min-width:0;overflow-wrap:anywhere}.tpLbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--teks-lemah,#64748b)}
 .lwMasa{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:1.15em;font-weight:700}
 .lwMasa .lwTrk{font-size:var(--saiz-label);font-weight:400;display:flex;gap:6px;align-items:center;margin:0}.lwMasa .lwTrk input{width:auto}
 .lwNota{font-size:12px;margin:4px 0 6px}
@@ -1197,6 +1199,17 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 @media (prefers-reduced-motion:reduce){#splashLogo,#splash .sNama,#splash .sPortal,#splash .sBar,#splash .sBar i,#splash.keluar #splashLogo{animation:none}#splash .sBar i{left:30%}}
 /* Tajuk berserif seperti SPP */
 .hero h2,.login-box h2,.wel-nama,#splash .sNama,.modal-head h3,.pov-head h3{font-family:var(--fon-tajuk);font-weight:600;letter-spacing:-.01em}
+
+/* 17.64: ruangan isian lebih luas (kawasan kandungan, lajur borang, kotak input, kotak teks, tetingkap) */
+main{max-width:1360px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.row{gap:14px}.row>*{min-width:200px}
+main input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range]),main select,.modal input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range]),.modal select{padding:10px 12px;min-height:44px}
+main textarea,.modal textarea{padding:10px 12px;min-height:120px;line-height:1.5}
+main .tbl td input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range]),main .tbl td select{padding:7px 9px;min-height:36px}
+.modal-box{max-width:880px}
+label{margin-top:14px}
+@media(max-width:560px){.g2{grid-template-columns:1fr}.row>*{min-width:140px}}
 </style>
 <!-- RUPA-PEREKODAN:TAMAT -->
 <style id="lewat-css">
@@ -1226,6 +1239,7 @@ main{max-width:none;padding:var(--j-3) var(--j-3) calc(var(--j-3) + env(safe-are
 .lwCari{width:100%;min-height:56px;font-size:20px;padding:0 var(--j-4);border:1px solid var(--garis-input);border-radius:var(--sudut);background:var(--permukaan);color:var(--teks)}
 .lwCari:focus{outline:2px solid var(--fokus);outline-offset:1px}
 .lwLbl{font-size:var(--saiz-label);font-weight:var(--berat-tebal);color:var(--teks-lemah);margin:var(--j-3) 0 var(--j-1)}
+.tgIh{color:#8a5a00;font-weight:700}.tgDk{color:#b42318;font-weight:700}
 .lwSesiL{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:var(--sudut);background:var(--jenama-lembut);color:var(--teks);font-size:var(--saiz-label);margin-top:var(--j-1)}
 .lwTk{margin:var(--j-2) 0 0}.lwTk button{min-height:46px;padding:0 18px}
 .lwKelas{margin-top:var(--j-2)}
@@ -1299,7 +1313,7 @@ html.matahari #appBg{display:none!important}   /* latar gambar dimatikan dalam m
 <script>
 'use strict';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const VERSI_APP = 'P5.8';
+const VERSI_APP = 'P5.12';
 const SEBAB = ['Bas lewat','Hujan','Bangun lewat','Masalah kenderaan','Urusan keluarga','Lain-lain'];
 const SEBAB_PENDEK = {'Bas lewat':'Bas','Hujan':'Hujan','Bangun lewat':'Bangun','Masalah kenderaan':'Kenderaan','Urusan keluarga':'Keluarga','Lain-lain':'Lain'};
 /* Tetapan tablet ditetapkan dalam sistem (Tetapan → Peraturan → Lewat Hari Ini → App Pintu Pagar) */
@@ -1492,6 +1506,7 @@ async function hantarQ(manual){
       try{
         const r = await api('perantiRekod',{ kunci:K, latihan:!!x.latihan, pengawasId:x.pengawasId, tiket:x.tiket, tarikh:x.tarikh, items:x.items, clientId:x.cid });
         ok+=r.disimpan||0; (r.pendua||[]).forEach(p=>pendua.push(p)); (r.ralat||[]).forEach(p=>ralat.push(p));
+        if(r.manualDitolak&&r.manualDitolak.length){ KG_INGAT=null; toast(`Kod guru tidak sah: masa automatik digunakan bagi ${r.manualDitolak.length} murid.`,'err'); }
         Q.set(Q.get().filter(y=>y.cid!==x.cid));
         if(D){ D.hariIni=r.hariIni||D.hariIni; D.bilPeranti=r.bilPeranti??D.bilPeranti; LS.set('data',D); }
         terakhirHantar=kini().masa; LS.set('terakhirHantar',terakhirHantar);
@@ -1681,6 +1696,10 @@ const labelTk=t=>t==='P'?'Peralihan':t?'T'+t:'Lain';
 const kelasSesi=k=>((D&&D.sesi&&D.sesi.kelasSesi)||{})[k]||'PAGI';
 const loceng=sesi=>((D&&D.sesi&&D.sesi.loceng)||{})[sesi]||(sesi==='PETANG'?'13:00':'07:25');
 const minitHM=m=>{ const p=String(m||'').split(':'); return (+p[0])*60+(+p[1]||0); };
+// P5.10 (300): status tempoh ihsan bagi sesi semasa (D.sesi.ihsan minit selepas loceng)
+const ihsanN=()=>Number(D&&D.sesi&&D.sesi.ihsan)||0;
+const ihsanHtml=sesi=>{ const N=ihsanN(); if(!N) return ''; const l=loceng(sesi), d=minitHM(kini().masa)-minitHM(l), t=minitHM(l)+N, h=pad2(Math.floor(t/60)%24)+':'+pad2(t%60);
+  return d<0?` · ihsan hingga ${esc(h)}`:d<N?` · <span class="tgIh">Tempoh ihsan hingga ${esc(h)} (${N-d} min lagi)</span>`:` · <span class="tgDk">Lewat dikira sejak ${esc(h)}</span>`; };
 const sesiAuto=()=>minitHM(kini().masa)<minitHM(TAB().tukar)?'PAGI':'PETANG';
 const sesiAktif=()=>TAB().sesi==='PAGI'||TAB().sesi==='PETANG'?TAB().sesi:sesiAuto();
 const namaSesi=x=>x==='PETANG'?'petang':'pagi';
@@ -1716,7 +1735,7 @@ function mulaTugas(){
     const sesi=sesiAktif(); sesiLukis=sesi;
     const klsS=kls.filter(k=>kelasSesi(k)===sesi).sort((a,b)=>susunTk(tingkatanKelas(a)).localeCompare(susunTk(tingkatanKelas(b)))||a.localeCompare(b)), tks=[...new Set(klsS.map(tingkatanKelas))].sort((a,b)=>susunTk(a).localeCompare(susunTk(b)));
     const dua=klsS.length>12&&tks.length>1;
-    $('#sesi').innerHTML=`${ik(sesi==='PAGI'?'sun':'moon',1)}<b>Sesi ${namaSesi(sesi)}</b> · loceng ${esc(loceng(sesi))}`;
+    $('#sesi').innerHTML=`${ik(sesi==='PAGI'?'sun':'moon',1)}<b>Sesi ${namaSesi(sesi)}</b> · loceng ${esc(loceng(sesi))}<span id="ihsanS">${ihsanHtml(sesi)}</span>`;
     $('#lblKelas').textContent='Atau pilih '+(dua?'tingkatan dan ':'')+'kelas';
     if(pil.kelas&&kelasSesi(pil.kelas)!==sesi){ pil.kelas=''; pil.huruf=''; }
     if(dua&&!pil.tk&&pil.kelas) pil.tk=tingkatanKelas(pil.kelas);
@@ -1816,13 +1835,33 @@ function lukisDraf(){
   $('#bUndo').classList.toggle('hidden',!terakhir); $('#bUndo2').disabled=!terakhir; if(terakhir) $('#bUndo').innerHTML=ik('undo',1)+'Buat asal: '+esc(pendek(terakhir.nama));
   $('#semua').classList.toggle('hidden',n<2);
   $('#semua').querySelectorAll('[data-sa]').forEach(b=>b.classList.toggle('on',n>0&&draf.every(x=>x.sebab===b.dataset.sa)));
-  $('#senarai').innerHTML = n ? draf.map((x,i)=>`<div class="lwI"><div class="lwIm"><b>${esc(x.nama)}</b><span>${esc(x.kelas||'Kelas tidak pasti')} · ${esc(x.masa)}${x.kelas&&minitHM(x.masa)>minitHM(loceng(kelasSesi(x.kelas)))?' · '+(minitHM(x.masa)-minitHM(loceng(kelasSesi(x.kelas))))+' min':''}${x.tiada?' · <b style="color:var(--amaran)">tiada dalam senarai</b>':''}</span></div>
+  $('#senarai').innerHTML = n ? draf.map((x,i)=>`<div class="lwI"><div class="lwIm"><b>${esc(x.nama)}</b><span>${esc(x.kelas||'Kelas tidak pasti')} · ${D&&D.kodGuru?`<button type="button" class="lwMasaB" data-mm="${i}" title="Ubah masa (guru sahaja)">${esc(x.masa)} ${ik('pen',1)}</button>`:esc(x.masa)}${x.masaManual?' <span class="tgM">masa manual</span>':''}${x.kelas&&minitHM(x.masa)>minitHM(loceng(kelasSesi(x.kelas)))?' · '+(minitHM(x.masa)-minitHM(loceng(kelasSesi(x.kelas))))+' min':''}${x.tiada?' · <b style="color:var(--amaran)">tiada dalam senarai</b>':''}</span></div>
       <button class="btn red lwX" data-x="${i}" aria-label="Buang">${ik('x')}</button>
       <div class="lwSb">${SEBAB.map(s=>`<button data-i="${i}" data-s="${esc(s)}" class="${x.sebab===s?'on':''}">${esc(SEBAB_PENDEK[s])}</button>`).join('')}</div></div>`).join('')
     : '<div class="muted">Tekan nama murid untuk menambah ke senarai.</div>';
   $('#senarai').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ const x=draf[+b.dataset.i]; x.sebab=x.sebab===b.dataset.s?'':b.dataset.s; simpanDraf(); lukisDraf(); });
   $('#senarai').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{ draf.splice(+b.dataset.x,1); terakhir=null; if(!draf.length) autoMula=0; simpanDraf(); lukisDraf(); hasil(); });
+  $('#senarai').querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>ubahMasaGuru(+b.dataset.mm));
   detikAuto(); kira();
+}
+/* 17.59 (P5.9): masa manual -- guru sahaja, dengan kod guru yang ditetapkan dalam Sistem Perekodan.
+   Kod disahkan oleh pelayan semasa menghantar; jika salah, masa automatik asal digunakan dan rekod tetap disimpan.
+   Kod diingat 10 minit pada tablet ini supaya guru boleh membetulkan beberapa nama berturut-turut. */
+let KG_INGAT=null;
+function ubahMasaGuru(i){
+  const x=draf[i]; if(!x) return; const asal=x.masaAuto||x.masa, ingat=KG_INGAT&&KG_INGAT.hingga>Date.now()?KG_INGAT.kod:'';
+  autoMula=autoMula?Date.now():0;   // tangguhkan hantar automatik semasa guru membetulkan
+  modal('Ubah masa (guru sahaja)',`<p style="margin:0 0 8px"><b>${esc(x.nama)}</b>${x.kelas?' · '+esc(x.kelas):''}</p>
+    <label for="mmM">Masa sebenar tiba</label><input type="time" id="mmM" value="${esc(x.masa)}" style="font-size:22px">
+    ${ingat?'<div class="info" style="margin-top:8px">Kod guru sudah dimasukkan (diingat 10 minit).</div>':'<label for="mmK" style="margin-top:10px">Kod guru</label><input id="mmK" type="password" inputmode="numeric" autocomplete="off" maxlength="8">'}
+    <div class="muted" style="margin-top:8px">Masa automatik: <b>${esc(asal)}</b>. Rekod akan ditanda "masa manual". Jika kod salah, masa automatik digunakan.</div>`,
+    [{t:'Guna masa automatik',cls:'sec',fn:()=>{ x.masa=asal; delete x.masaManual; delete x.masaAuto; delete x.kg; simpanDraf(); lukisDraf(); }},
+     {t:'Simpan masa',fn:()=>{ const v=$('#mmM').value, kod=ingat||(($('#mmK')||{}).value||'').trim();
+       if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)){ toast('Masa tidak sah.','err'); return false; }
+       if(!/^\d{4,8}$/.test(kod)){ toast('Masukkan kod guru (4–8 digit).','err'); return false; }
+       KG_INGAT={kod,hingga:Date.now()+600000};
+       if(v===asal){ x.masa=asal; delete x.masaManual; delete x.masaAuto; delete x.kg; } else { x.masaAuto=asal; x.masa=v; x.masaManual=true; x.kg=kod; }
+       simpanDraf(); lukisDraf(); }}]);
 }
 function detikAuto(){
   const el=$('#auto'); if(!el) return;
@@ -1840,7 +1879,7 @@ function kira(){
 async function hantar(auto){
   if(!draf.length||!T) return;
   const cid='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  const kumpul={ cid, latihan:!!(D&&D.latihan), pengawasId:T.pengawasId, nama:T.nama, tiket:T.tiket, tarikh:T.tarikh, items:draf.map(x=>({no:x.no, masa:x.masa, sebab:x.sebab, tiada:x.tiada||undefined})) };
+  const kumpul={ cid, latihan:!!(D&&D.latihan), pengawasId:T.pengawasId, nama:T.nama, tiket:T.tiket, tarikh:T.tarikh, items:draf.map(x=>({no:x.no, nama:x.nama, masa:x.masa, masaAuto:x.masaAuto, masaManual:x.masaManual?true:undefined, kg:x.masaManual?x.kg:undefined, sebab:x.sebab, tiada:x.tiada||undefined})) };
   Q.set(Q.get().concat([kumpul]));                 // simpan dahulu: selamat walaupun sambungan terputus semasa menghantar
   const s=LS.get('syif'); if(s&&s.pengawasId===T.pengawasId){ s.senarai=s.senarai.concat(draf.map(x=>({nama:x.nama,kelas:x.kelas,masa:x.masa,cid}))); LS.set('syif',s); }
   draf=[]; terakhir=null; autoMula=0; sebabSemua=''; simpanDraf(); lukisDraf(); hasil(); bump('#stP');
@@ -1884,6 +1923,7 @@ function jam(){
   if(T && sesiLukis && sesiAktif()!==sesiLukis && $('#sesi')){ pil={tk:'',kelas:'',huruf:''}; lukisTugasKelas(); hasil(); toast('Kini memaparkan kelas sesi '+namaSesi(sesiAktif())+'.'); }
 }
 setInterval(jam, 15000);
+setInterval(()=>{ const el=$('#ihsanS'); if(el&&sesiLukis) el.innerHTML=ihsanHtml(sesiLukis); }, 15000);   // P5.10 (300)
 window.addEventListener('online',()=>{ setTalian(true); hantarQ(false); });
 window.addEventListener('offline',()=>setTalian(false));
 setInterval(()=>hantarQ(false), 30000);
