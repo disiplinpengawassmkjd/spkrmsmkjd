@@ -948,6 +948,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 .tabs button.on{background:var(--jenama);color:var(--teks-songsang);border-color:var(--jenama);box-shadow:none}
 .tabs.tKump{margin-bottom:8px}
 /* Lewat Hari Ini (17.38): butang besar untuk telefon */
+.lwIhsan{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin:6px 0 2px}.lwIhsan>span{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tpPortal{border-left:4px solid var(--jenama,#1e3a8a)}.tpGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}.tpItem{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--garis,#e2e8f0);border-radius:10px;background:var(--muka,#fff);font-size:14px}.tpItem>div{min-width:0;overflow-wrap:anywhere}.tpLbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--teks-lemah,#64748b)}
 .lwMasa{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:1.15em;font-weight:700}
 .lwMasa .lwTrk{font-size:var(--saiz-label);font-weight:400;display:flex;gap:6px;align-items:center;margin:0}.lwMasa .lwTrk input{width:auto}
 .lwNota{font-size:12px;margin:4px 0 6px}
@@ -1198,6 +1200,17 @@ input[type=checkbox],input[type=radio]{accent-color:var(--jenama)}
 @media (prefers-reduced-motion:reduce){#splashLogo,#splash .sNama,#splash .sPortal,#splash .sBar,#splash .sBar i,#splash.keluar #splashLogo{animation:none}#splash .sBar i{left:30%}}
 /* Tajuk berserif seperti SPP */
 .hero h2,.login-box h2,.wel-nama,#splash .sNama,.modal-head h3,.pov-head h3{font-family:var(--fon-tajuk);font-weight:600;letter-spacing:-.01em}
+
+/* 17.64: ruangan isian lebih luas (kawasan kandungan, lajur borang, kotak input, kotak teks, tetingkap) */
+main{max-width:1360px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.row{gap:14px}.row>*{min-width:200px}
+main input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range]),main select,.modal input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range]),.modal select{padding:10px 12px;min-height:44px}
+main textarea,.modal textarea{padding:10px 12px;min-height:120px;line-height:1.5}
+main .tbl td input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range]),main .tbl td select{padding:7px 9px;min-height:36px}
+.modal-box{max-width:880px}
+label{margin-top:14px}
+@media(max-width:560px){.g2{grid-template-columns:1fr}.row>*{min-width:140px}}
 </style>
 <!-- RUPA-PEREKODAN:TAMAT -->
 <style id="logo-sistem-css">/* Logo sistem di sebelah logo sekolah (24 Dis 2026) */.duo-logo{display:flex;align-items:center;justify-content:center;gap:16px}.duo-garis{display:block;flex:none;width:1.5px;align-self:stretch;margin:10px 0;background:currentColor;opacity:.22;border-radius:1px}.duo-garis.terang{background:#fff;opacity:.35}.logo-sistem{flex:none;display:block}.topbar .duo-garis,.duo-kecil .duo-garis{align-self:center;height:28px;margin:0}.topbar .logo-sistem,.duo-kecil .logo-sistem{border-radius:50%;box-shadow:0 0 0 1.5px rgba(232,184,75,.9)}@media(max-width:480px){.topbar .duo-garis{display:none}.topbar .logo-sistem{width:32px;height:32px}}@media print{.logo-sistem,.duo-garis{display:none!important}}</style>
@@ -1338,7 +1351,7 @@ html[data-theme="dark"] .badge.b-DITOLAK,html[data-theme="dark"] .badge.b-off,ht
    KONFIGURASI
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQoafI-IZssxDH3SP2gqmKmCruASiKcPau9nvWcU4FeUCMzje-a5F9BeNNTJzaKRcA/exec';
-const APP_VERSI = '17.58';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
+const APP_VERSI = '17.65';   // naikkan nombor ini setiap kali index.html dikemas kini (paparan sahaja)
 const BACKEND_VERSI = 17;
 const IN_GAS = !!(window.google && google.script && google.script.run);
 
@@ -1475,6 +1488,8 @@ const STATUS = {BELUM:'Belum diambil tindakan',PROSES:'Dalam proses',SELESAI:'Se
 function localISO(){ const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString(); }
 const today = () => TarikhKongsi.hariIni();
 /* Seni bina 1: tetapan diurus Portal. Backend (TetapanPortal_) menghantar IkutPortal.kunci = senarai tetapan yang dikunci. */
+/** 17.59: masa lewat + tanda masa manual (tooltip: siapa & masa asal). */
+function masaLewatH(x){ return esc(x.Masa)+(x.MasaManual?` <span class="badge b-manual" title="${esc(x.MasaManual)}">manual</span>`:''); }
 function ikutPortalSet(s){ return (s&&s.IkutPortal)||{}; }
 function dikunciPortal(s,k){ const ip=ikutPortalSet(s); return Array.isArray(ip.kunci)&&ip.kunci.indexOf(k)>=0; }   // seni bina 10: waktu sekolah
 const nowHM = () => localISO().slice(11,16);
@@ -2577,6 +2592,16 @@ const locengSesi=sesi=>((S.lewat&&S.lewat.sesi&&S.lewat.sesi.loceng)||{})[sesi]|
 const minitHM=m=>{ const p=String(m||'').split(':'); return (+p[0])*60+(+p[1]||0); };
 const labelSesi=x=>x==='PETANG'?'Petang':x==='PAGI'?'Pagi':'';
 /** Amaran jika murid direkod sebelum loceng sesinya. Pulangkan true jika teruskan. */
+/** 17.62 (300): status tempoh ihsan bagi setiap sesi pada masa ini. */
+function ihsanMinit(){ return Number((S.lewat&&S.lewat.sesi&&S.lewat.sesi.ihsan)!=null?S.lewat.sesi.ihsan:S.set.LewatIhsanMinit)||0; }
+function hmTambah(hm,n){ const t=minitHM(hm)+n; return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
+function jalurIhsan(){
+  const N=ihsanMinit(); if(!N) return '';
+  const m=minitHM(nowHM());
+  return `<div class="lwIhsan">${['PAGI','PETANG'].map(se=>{ const l=locengSesi(se), h=hmTambah(l,N), d=m-minitHM(l);
+    const st=d<0?['b-off','Belum loceng']:d<N?['b-BELUM','Tempoh ihsan · '+(N-d)+' minit lagi']:['b-DITOLAK','Lewat dikira'];
+    return `<span><b>${esc(labelSesi(se))}</b> loceng ${esc(l)} · ihsan hingga ${esc(h)} <span class="badge ${st[0]}">${esc(st[1])}</span></span>`; }).join('')}</div>`;
+}
 async function semakLoceng(kelas, masa){
   const sesi=sesiKelas(kelas), l=locengSesi(sesi);
   if(minitHM(masa)>=minitHM(l)) return true;
@@ -2588,7 +2613,7 @@ const kesManual=()=>(S.kes||[]).filter(k=>k.ID!==kesLewatId());
 const lewatN=()=>Number((S.lewat&&S.lewat.n)||S.set.LewatSetiap||3)||3;
 const lewatRekodOn=()=>isGuru()?can('REKOD'):pcan('P_LEWAT');
 const lewatOn=()=>!isData()&&(lewatRekodOn()||can('SAHKAN')||can('LAPORAN')||isAdmin());
-const katBadge=k=>k==='BERSEBAB'?'<span class="badge b-off">Bersebab</span>':k==='DIKIRA'?'<span class="badge b-Ringan">Dikira</span>':'';
+const katBadge=k=>k==='BERSEBAB'?'<span class="badge b-off">Bersebab</span>':k==='IHSAN'?'<span class="badge b-off" title="Dalam tempoh ihsan selepas loceng: dicatat, tidak dikira">Tempoh ihsan</span>':k==='DIKIRA'?'<span class="badge b-Ringan">Dikira</span>':'';
 const lwStatus=x=>x.Status==='SAH'?katBadge(x.Kategori):stBadge(x.Status);
 /** Draf senarai lewat dalam peranti (tidak hilang jika laman dimuat semula). */
 const LD={
@@ -2621,10 +2646,11 @@ async function lwRekod(){
   const guru=isGuru(), kelasL=S.kelas||[];
   let draf=LD.get(), kelas=S.lewatKelas||'', terakhir=null, sudah={};
   $('#lwBody').innerHTML=`
-  <div class="card lw"><h3>${ik('clock',1)}Lewat Hari Ini</h3>
+  <div class="card lw"><div class="sp"><h3 style="margin:0">${ik('clock',1)}Lewat Hari Ini</h3>${guru?`<button class="btn sec sm" id="lwBorangK" title="Borang kertas jika tablet atau internet tidak dapat digunakan">${ik('printer',1)}Borang kecemasan</button>`:''}</div>
     <div class="lwMasa"><span id="lwJam">${esc(fmtD(today()))} · ${esc(nowHM())}</span>
       ${guru?`<label class="lwTrk">Tarikh <input type="date" id="lwTrk" value="${today()}" max="${today()}"></label>`:''}</div>
-    <div class="muted lwNota">Masa sebenar direkod pada saat nama ditekan. ${guru?'':'Rekod akan disemak dan disahkan oleh guru.'}</div>
+    <div id="lwIhsan">${jalurIhsan()}</div>
+    <div class="muted lwNota">Masa sebenar direkod pada saat nama ditekan. ${guru?'':'Rekod akan disemak dan disahkan oleh guru.'}${ihsanMinit()?` Murid yang tiba kurang ${ihsanMinit()} minit selepas loceng dicatat sebagai <b>Tempoh ihsan</b> (tidak dikira).`:''}</div>
     <label for="lwCari">Cari nama <span class="muted">(taip 3–4 huruf)</span></label>
     <input id="lwCari" class="lwCari" placeholder="Cth: amir" autocomplete="off" inputmode="search">
     <label>Atau pilih kelas</label>
@@ -2638,7 +2664,7 @@ async function lwRekod(){
     <div class="muted" style="font-size:12px;margin-top:6px">Tiada internet? Senarai disimpan dalam peranti dan dihantar automatik apabila sambungan pulih.</div>
   </div>
   ${guru?'':`<div class="card"><h3>${ik('history',1)}Rekod Saya (7 hari)</h3><div id="lwSaya" class="muted">Memuatkan…</div></div>`}`;
-  const jam=setInterval(()=>{ const el=$('#lwJam'); if(!el) return clearInterval(jam); el.textContent=fmtD(today())+' · '+nowHM(); },15000);
+  const jam=setInterval(()=>{ const el=$('#lwJam'); if(!el) return clearInterval(jam); el.textContent=fmtD(today())+' · '+nowHM(); const ih=$('#lwIhsan'); if(ih) ih.innerHTML=jalurIhsan(); },15000);
   const trk=()=>guru&&$('#lwTrk')?($('#lwTrk').value||today()):today();
   const simpan=()=>LD.set(draf);
   const dalam=no=>draf.some(x=>x.no===no&&x.tarikh===trk());
@@ -2667,7 +2693,7 @@ async function lwRekod(){
     $('#lwHantar').innerHTML=`${ik('send',1)}Hantar semua${draf.length?' ('+draf.length+')':''}`;
     $('#lwUndo').classList.toggle('hidden',!terakhir); if(terakhir) $('#lwUndo').innerHTML=`${ik('undo',1)}Buat asal: ${esc(terakhir.nama.split(' ').slice(0,2).join(' '))}`;
     $('#lwDraf').innerHTML=draf.length?draf.map((x,i)=>`<div class="lwI">
-      <div class="lwIm"><b>${esc(x.nama)}</b><span>${esc(x.kelas)} · ${x.tarikh!==today()?esc(fmtD(x.tarikh))+' ':''}${esc(x.masa)}</span></div>
+      <div class="lwIm"><b>${esc(x.nama)}</b><span>${esc(x.kelas)} · ${x.tarikh!==today()?esc(fmtD(x.tarikh))+' ':''}${guru?`<button type="button" class="lwMasaB" data-mm="${i}" title="Tekan untuk mengubah masa (guru sahaja)">${esc(x.masa)} ${ik('pen',1)}</button>`:esc(x.masa)}${x.masaManual?' <span class="badge b-manual">masa manual</span>':''}</span></div>
       <select data-sb="${i}" aria-label="Sebab lewat"><option value="">Sebab (pilihan)</option>${SEBAB_LEWAT.map(s=>`<option ${x.sebab===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
       ${guru?`<select data-kt="${i}" aria-label="Kategori"><option value="DIKIRA">Dikira</option><option value="BERSEBAB" ${x.kategori==='BERSEBAB'?'selected':''}>Bersebab</option></select>`:''}
       <button class="btn red lwX" data-x="${i}" aria-label="Buang">${ik('x')}</button></div>`).join('')
@@ -2675,6 +2701,16 @@ async function lwRekod(){
     $('#lwDraf').querySelectorAll('[data-sb]').forEach(s=>s.onchange=()=>{ draf[+s.dataset.sb].sebab=s.value; simpan(); });
     $('#lwDraf').querySelectorAll('[data-kt]').forEach(s=>s.onchange=()=>{ draf[+s.dataset.kt].kategori=s.value; simpan(); });
     $('#lwDraf').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{ draf.splice(+b.dataset.x,1); terakhir=null; simpan(); lukis(); cariM(); });
+    // 17.59: masa manual (guru sahaja). Masa automatik asal disimpan bersama sebagai rujukan.
+    $('#lwDraf').querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{
+      const x=draf[+b.dataset.mm]; if(!x) return; const asal=x.masaAuto||x.masa;
+      modal('Ubah masa lewat',`<p style="margin:0 0 8px"><b>${esc(x.nama)}</b> (${esc(x.kelas)})</p>
+        <label for="lwMM">Masa sebenar tiba</label><input type="time" id="lwMM" value="${esc(x.masa)}">
+        <div class="muted" style="margin-top:6px">Masa direkod automatik: <b>${esc(asal)}</b>. Rekod akan ditanda "masa manual" dalam senarai dan log audit.</div>`,
+        [{t:'Guna masa automatik',cls:'sec',fn:()=>{ x.masa=asal; delete x.masaManual; delete x.masaAuto; simpan(); lukis(); }},
+         {t:'Simpan masa',fn:()=>{ const v=$('#lwMM').value; if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)){ toast('Masa tidak sah.','err'); return false; }
+           if(v===asal){ x.masa=asal; delete x.masaManual; delete x.masaAuto; } else { x.masaAuto=asal; x.masa=v; x.masaManual=true; } simpan(); lukis(); }}]);
+    });
   };
   $('#lwUndo').onclick=()=>{ if(!terakhir) return; draf=draf.filter(x=>x!==terakhir); terakhir=null; simpan(); lukis(); cariM(); };
   $('#lwCari').oninput=cariM;
@@ -2684,7 +2720,7 @@ async function lwRekod(){
     $('#lwKelas').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x.dataset.k===kelas)); cariM(); });
   $('#lwHantar').onclick=async()=>{
     if(!draf.length) return;
-    const items=draf.map(x=>({no:x.no,tarikh:x.tarikh,masa:x.masa,sebab:x.sebab,kategori:guru?x.kategori:undefined}));
+    const items=draf.map(x=>({no:x.no,nama:x.nama,tarikh:x.tarikh,masa:x.masa,masaAuto:x.masaAuto,masaManual:x.masaManual?true:undefined,sebab:x.sebab,kategori:guru?x.kategori:undefined}));
     $('#lwHantar').disabled=true;
     try{
       const h=await HR.hantar({items},'rekodLewat');
@@ -2743,11 +2779,11 @@ async function lwSahkan(){
     const kad=L.length?`<div class="sk-cards">${L.map(x=>`<div class="sk-card" data-id="${esc(x.ID)}">
         <div class="sp"><b>${esc(x.NamaPenuh)}</b><span class="muted">${esc(x.Kelas||'')}</span></div>
         ${x.NoDaftar?'':`<div style="margin:4px 0"><span class="badge b-BELUM">${ik('alert',1)}Tiada dalam senarai</span><select class="lsPd" data-id="${esc(x.ID)}" aria-label="Padankan murid" style="margin-top:4px"><option value="">— Padankan dengan murid —</option>${lwCalon(x).map(m=>`<option value="${esc(m.NoDaftar)}">${esc(m.NamaPenuh)} · ${esc(m.Kelas)}</option>`).join('')}</select></div>`}
-        <div class="muted">${fmtD(x.Tarikh)} ${esc(x.Masa)}${minit(x)}${x.Sesi?' · sesi '+esc(labelSesi(x.Sesi).toLowerCase()):''} · ${esc(x.DirekodOleh)}${x.Sebab?' · '+esc(x.Sebab):''}</div>
+        <div class="muted">${fmtD(x.Tarikh)} ${masaLewatH(x)}${minit(x)}${x.Sesi?' · sesi '+esc(labelSesi(x.Sesi).toLowerCase()):''} · ${esc(x.DirekodOleh)}${x.Sebab?' · '+esc(x.Sebab):''}</div>
         <div class="sk-btn"><button class="btn red sm" data-lx="${esc(x.ID)}">${ik('x',1)}Tolak</button><button class="btn sec" data-lb="${esc(x.ID)}">Bersebab</button><button class="btn grn" data-ld="${esc(x.ID)}">${ik('check',1)}Dikira</button></div></div>`).join('')}
         <div class="muted" style="text-align:center;font-size:12px">Leret kad ke kanan = <b>Dikira</b>, ke kiri = <b>Bersebab</b>. Tolak dengan butang.</div></div>`:'';
     $('#lsTbl').innerHTML=kad+(L.length?`<table class="tbl sk-tbl"><thead><tr><th><input type="checkbox" id="lsAll" aria-label="Pilih semua"></th><th>Tarikh</th><th>Murid</th><th>Sebab</th><th>Direkod oleh</th><th>Kategori</th></tr></thead><tbody>
-      ${L.map(x=>`<tr><td><input type="checkbox" class="lsC" value="${esc(x.ID)}"></td><td class="nowrap">${fmtD(x.Tarikh)}<div class="muted">${esc(x.Masa)}</div></td>
+      ${L.map(x=>`<tr><td><input type="checkbox" class="lsC" value="${esc(x.ID)}"></td><td class="nowrap">${fmtD(x.Tarikh)}<div class="muted">${masaLewatH(x)}</div></td>
         <td>${x.NoDaftar?`<b>${esc(x.NamaPenuh)}</b><div class="muted">${esc(x.Kelas)} · ${esc(x.NoDaftar)}</div>`:`<span class="badge b-BELUM">${ik('alert',1)}Tiada dalam senarai</span><div><b>${esc(x.NamaPenuh)}</b> <span class="muted">${esc(x.Kelas||'')}</span></div>
           <select class="lsPd" data-id="${esc(x.ID)}" aria-label="Padankan murid" style="margin-top:4px"><option value="">— Padankan dengan murid —</option>${lwCalon(x).map(m=>`<option value="${esc(m.NoDaftar)}">${esc(m.NamaPenuh)} · ${esc(m.Kelas)}</option>`).join('')}</select>`}</td>
         <td>${esc(x.Sebab||'-')}${x.Catatan&&x.NoDaftar?`<div class="muted"><i>${esc(x.Catatan)}</i></div>`:''}</td><td>${esc(x.DirekodOleh)}${x.Peranti?`<div class="muted">${ik('laptop',1)}${esc(x.Peranti)}</div>`:''}</td>
@@ -2763,7 +2799,7 @@ async function lwSahkan(){
       el.style.opacity='.4';
       try{ const r=await api('sahkanLewat',{IDs:[id],keputusan:kep,kategori:kt,padan,sebab}); lwSetMenunggu(r.menunggu);
         el.classList.add(kep==='SAH'&&kt==='DIKIRA'?'ok':'no'); setTimeout(()=>{ el.remove(); if(!document.querySelector('#lsTbl .sk-card')) lwSahkan(); },280);
-        toast(kep==='DITOLAK'?'Rekod ditolak.':kt==='BERSEBAB'?'Disahkan: Bersebab (tidak dikira).':'Disahkan: Dikira.'+(r.kesalahanBaru?` ${r.kesalahanBaru} kesalahan "Lewat ke sekolah" dijana.`:''),'ok');
+        toast(kep==='DITOLAK'?'Rekod ditolak.':kt==='BERSEBAB'?'Disahkan: Bersebab (tidak dikira).':(r.ihsan?'Disahkan: Tempoh ihsan (tidak dikira).':'Disahkan: Dikira.')+(r.kesalahanBaru?` ${r.kesalahanBaru} kesalahan "Lewat ke sekolah" dijana.`:''),'ok');
       }catch(e){ el.style.opacity=''; toast(e.message,'err'); }
     };
     document.querySelectorAll('#lsTbl .sk-card').forEach(c=>{
@@ -2815,7 +2851,7 @@ async function lwSenarai(){
     const r=await api('senaraiLewat',{dari:f.dari,hingga:f.hingga,kelas:f.kelas,status:f.status}); if(!$('#lfTbl')) return;
     const L=r.rekod;
     $('#lfTbl').innerHTML=L.length?`<div class="muted" style="margin-bottom:6px">${L.length} rekod${L.length>=1500?' (1500 terkini dipaparkan)':''}</div><table class="tbl"><thead><tr><th>Tarikh</th><th>Murid</th><th>Sebab</th><th>Status</th><th>Kesalahan</th><th></th></tr></thead><tbody>
-      ${L.map(x=>`<tr><td class="nowrap">${fmtD(x.Tarikh)}<div class="muted">${esc(x.Masa)}</div></td><td><a href="#" data-pr="${esc(x.NoDaftar)}"><b>${esc(x.NamaPenuh)}</b></a><div class="muted">${esc(x.Kelas)} · ${esc(x.DirekodOleh)}${x.Peranti?' · '+ik('laptop',1)+esc(x.Peranti):''}</div></td>
+      ${L.map(x=>`<tr><td class="nowrap">${fmtD(x.Tarikh)}<div class="muted">${masaLewatH(x)}</div></td><td><a href="#" data-pr="${esc(x.NoDaftar)}"><b>${esc(x.NamaPenuh)}</b></a><div class="muted">${esc(x.Kelas)} · ${esc(x.DirekodOleh)}${x.Peranti?' · '+ik('laptop',1)+esc(x.Peranti):''}</div></td>
         <td>${esc(x.Sebab||'-')}${x.MinitLewat!==''&&x.MinitLewat!=null?`<div class="muted">${esc(x.MinitLewat)} minit lewat · ${esc(labelSesi(x.Sesi||sesiKelas(x.Kelas)).toLowerCase())}</div>`:''}${x.Catatan?`<div class="muted"><i>${esc(x.Catatan)}</i></div>`:''}</td><td>${lwStatus(x)}${x.DisahkanOleh&&x.Status!=='MENUNGGU'?`<div class="muted">${esc(x.DisahkanOleh)}</div>`:''}</td>
         <td>${x.RekodID?`<span class="badge b-Ringan">Dijana</span>${x.Moeis==='SUDAH'?' <span class="badge b-SELESAI">MOEIS</span>':''}`:'<span class="muted">—</span>'}</td>
         <td class="nowrap"><button class="btn sec sm" data-ub="${esc(x.ID)}" title="Ubah">${ik('pen')}</button> <button class="btn red sm" data-pd="${esc(x.ID)}" title="Padam">${ik('trash')}</button></td></tr>`).join('')}</tbody></table>`
@@ -2827,7 +2863,7 @@ async function lwSenarai(){
       modal('Ubah Rekod Lewat — '+x.NamaPenuh,`
         <div class="row"><div><label for="leT">Tarikh</label><input type="date" id="leT" value="${esc(x.Tarikh)}" max="${today()}"></div><div><label for="leM">Masa</label><input type="time" id="leM" value="${esc(x.Masa)}"></div></div>
         <label for="leS">Sebab</label><select id="leS"><option value="">(tiada)</option>${SEBAB_LEWAT.map(s=>`<option ${x.Sebab===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
-        ${x.Status==='SAH'?`<label for="leK">Kategori</label><select id="leK"><option value="DIKIRA">Dikira</option><option value="BERSEBAB" ${x.Kategori==='BERSEBAB'?'selected':''}>Bersebab (tidak dikira)</option></select>`:''}
+        ${x.Status==='SAH'?`<label for="leK">Kategori</label><select id="leK"><option value="DIKIRA">Dikira</option><option value="BERSEBAB" ${x.Kategori==='BERSEBAB'?'selected':''}>Bersebab (tidak dikira)</option><option value="IHSAN" ${x.Kategori==='IHSAN'?'selected':''}>Tempoh ihsan (tidak dikira)</option></select>`:''}
         <label for="leC">Catatan</label><textarea id="leC" maxlength="200">${esc(x.Catatan||'')}</textarea>
         ${x.Status!=='DITOLAK'?`<label style="margin-top:10px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="leX"> Tolak rekod ini</label><input id="leXs" class="hidden" placeholder="Sebab ditolak" style="margin-top:6px">`:''}`,
         [{t:'Batal',cls:'sec'},{t:'Simpan',fn:async()=>{
@@ -2866,19 +2902,19 @@ async function lwLaporan(){
     const d=await api('laporanLewat',f); if(!$('#lrOut')) return;
     const kls={}; d.harian.forEach(x=>(kls[x.Kelas]=kls[x.Kelas]||[]).push(x));
     const tHarian=()=>Object.keys(kls).sort().map(k=>`<h4 style="margin:12px 0 4px">${esc(k)} (${kls[k].length}) <span class="muted" style="font-weight:400">· sesi ${esc(labelSesi(sesiKelas(k)).toLowerCase())}</span></h4><table class="tbl pd-tbl"><thead><tr><th class="c" style="width:6%">Bil</th><th>Nama murid</th><th style="width:10%">Masa</th><th style="width:10%">Minit</th><th style="width:20%">Sebab</th><th style="width:14%">Status</th></tr></thead><tbody>
-      ${kls[k].map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.NamaPenuh)}</td><td>${esc(x.Masa)}</td><td class="c">${x.MinitLewat!==''&&x.MinitLewat!=null?esc(x.MinitLewat):'-'}</td><td>${esc(x.Sebab||'-')}</td><td>${x.Status==='MENUNGGU'?'Menunggu':x.Kategori==='BERSEBAB'?'Bersebab':'Dikira'}</td></tr>`).join('')}</tbody></table>`).join('');
+      ${kls[k].map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.NamaPenuh)}</td><td>${esc(x.Masa)}${x.MasaManual?' (manual)':''}</td><td class="c">${x.MinitLewat!==''&&x.MinitLewat!=null?esc(x.MinitLewat):'-'}</td><td>${esc(x.Sebab||'-')}</td><td>${x.Status==='MENUNGGU'?'Menunggu':x.Kategori==='BERSEBAB'?'Bersebab':'Dikira'}</td></tr>`).join('')}</tbody></table>`).join('');
     const tHampir=()=>`<table class="tbl pd-tbl"><thead><tr><th class="c" style="width:6%">Bil</th><th>Nama murid</th><th style="width:16%">Kelas</th><th style="width:16%">Dikira tahun ini</th><th style="width:16%">Lewat terakhir</th></tr></thead><tbody>
       ${d.hampir.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.NamaPenuh)}</td><td>${esc(x.Kelas)}</td><td class="c">${x.dikira}</td><td>${fmtD(x.terakhir)}</td></tr>`).join('')}</tbody></table>`;
     $('#lrOut').innerHTML=`
     <div class="grid g6" style="margin-bottom:12px">${stat('Lewat pada '+fmtD(d.tarikh),d.harian.length)}${stat('Lewat disahkan dalam tempoh',d.jumlah)}${stat('Satu lagi lewat = kesalahan',d.hampir.length,'amber')}${stat('Purata minit lewat',d.purataMinit==null?'-':d.purataMinit)}${stat('Lewat lebih 30 minit',d.lebih30)}${stat('Menunggu pengesahan',d.menunggu)}</div>
-    <div class="muted" style="margin:-4px 0 10px">Loceng: pagi ${esc(d.loceng.PAGI)} · petang ${esc(d.loceng.PETANG)}${d.sesi?' · ditapis: sesi '+esc(labelSesi(d.sesi).toLowerCase()):''}</div>
+    <div class="sp" style="margin:-4px 0 10px;flex-wrap:wrap;gap:8px"><span class="muted">Loceng: pagi ${esc(d.loceng.PAGI)} · petang ${esc(d.loceng.PETANG)}${d.sesi?' · ditapis: sesi '+esc(labelSesi(d.sesi).toLowerCase()):''}</span>${d.analisis&&d.jumlah?`<button class="btn sec sm" id="lrP3">${ik('chart',1)}Cetak analisis kelewatan</button>`:''}</div>
     <div class="card"><div class="sp"><h3 style="margin:0">${ik('cal',1)}Senarai Lewat ${esc(fmtD(d.tarikh))} Mengikut Kelas</h3><button class="btn sec sm" id="lrP1">${ik('printer',1)}Cetak</button></div>
       ${d.harian.length?tHarian():'<div class="muted" style="margin-top:8px">Tiada murid lewat pada tarikh ini.</div>'}</div>
     <div class="card"><div class="sp"><h3 style="margin:0">${ik('alert',1)}Satu Lagi Kelewatan Menjadi Kesalahan</h3>${d.hampir.length?`<button class="btn sec sm" id="lrP2">${ik('printer',1)}Cetak</button>`:''}</div>
       <div class="muted" style="margin:4px 0 8px">Murid dengan baki ${d.n-1} kelewatan Dikira tahun ini. Guru kelas boleh membantu lebih awal sebelum kesalahan direkod.</div>
       ${d.hampir.length?tHampir():'<div class="muted">Tiada murid.</div>'}</div>
     <div class="card"><h3>${ik('users',1)}Paling Kerap Lewat (${esc(fmtD(d.dari))} – ${esc(fmtD(d.hingga))})</h3>
-      ${d.kerap.length?`<div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Murid</th><th>Kelas</th><th class="right">Jumlah</th><th class="right">Dikira</th><th class="right">Bersebab</th></tr></thead><tbody>${d.kerap.map((x,i)=>`<tr><td>${i+1}</td><td><a href="#" data-pr="${esc(x.NoDaftar)}">${esc(x.NamaPenuh)}</a></td><td>${esc(x.Kelas)}</td><td class="right"><b>${x.jumlah}</b></td><td class="right">${x.dikira}</td><td class="right">${x.bersebab}</td></tr>`).join('')}</tbody></table></div>`:'<div class="muted">Tiada rekod lewat disahkan dalam tempoh ini.</div>'}</div>
+      ${d.kerap.length?`<div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Murid</th><th>Kelas</th><th class="right">Jumlah</th><th class="right">Dikira</th><th class="right">Bersebab</th><th class="right" title="Dalam tempoh ihsan selepas loceng">Ihsan</th></tr></thead><tbody>${d.kerap.map((x,i)=>`<tr><td>${i+1}</td><td><a href="#" data-pr="${esc(x.NoDaftar)}">${esc(x.NamaPenuh)}</a></td><td>${esc(x.Kelas)}</td><td class="right"><b>${x.jumlah}</b></td><td class="right">${x.dikira}</td><td class="right">${x.bersebab}</td><td class="right">${x.ihsan||0}</td></tr>`).join('')}</tbody></table></div>`:'<div class="muted">Tiada rekod lewat disahkan dalam tempoh ini.</div>'}</div>
     <div class="grid g3">
       <div class="card"><h3>${ik('cal',1)}Mengikut Hari</h3>${lwBar(d.ikutHari.filter(x=>x.n||!['Sabtu','Ahad'].includes(x.nama)))}</div>
       <div class="card"><h3>${ik('building',1)}Mengikut Kelas</h3>${lwBar(d.ikutKelas)}</div>
@@ -2886,6 +2922,7 @@ async function lwLaporan(){
     ${d.ikutTarikh.length>1?`<div class="card"><h3>${ik('trend',1)}Trend Harian</h3>${lwBar(d.ikutTarikh.map(x=>({nama:fmtD(x.nama),n:x.n})))}</div>`:''}`;
     $('#lrOut').querySelectorAll('[data-pr]').forEach(a=>a.onclick=e=>{ e.preventDefault(); showProfil(a.dataset.pr); });
     if($('#lrP1')) $('#lrP1').onclick=()=>printDoc({tajuk:'Senarai Murid Lewat',sub:fmtD(d.tarikh),meta:[['Tarikh',fmtD(d.tarikh)],['Kelas',d.kelas||'Semua kelas'],['Sesi',d.sesi?labelSesi(d.sesi):'Semua'],['Jumlah',d.harian.length]],badan:d.harian.length?tHarian():'<p>Tiada murid lewat.</p>',bil:d.harian.length});
+    if($('#lrP3')) $('#lrP3').onclick=()=>printAnalisisLewat(d);   // 17.65 (311)
     if($('#lrP2')) $('#lrP2').onclick=()=>printDoc({tajuk:'Murid Hampir Menerima Kesalahan Lewat',sub:'Baki '+(d.n-1)+' kelewatan Dikira · Tahun '+d.tarikh.slice(0,4),meta:[['Kelas',d.kelas||'Semua kelas'],['Jumlah murid',d.hampir.length]],badan:tHampir(),bil:d.hampir.length});
   }catch(e){ if($('#lrOut')) $('#lrOut').innerHTML=`<div class="card err">${esc(e.message)}</div>`; }
 }
@@ -2948,10 +2985,10 @@ async function lwTugas(){
 function lwProfilHtml(p){
   if(!p) return '';
   return `<div class="card"><h3>${ik('clock',1)}Lewat Hari Ini</h3>
-    <div class="grid g6" style="margin-bottom:10px">${stat('Lewat tahun '+p.tahun,p.jumlahTahun)}${stat('Dikira',p.dikira)}${stat('Baki semasa',p.baki+' / '+p.n,p.baki===p.n-1&&p.n>1?'amber':'')}${stat('Kesalahan dijana',p.kesalahan)}</div>
+    <div class="grid g6" style="margin-bottom:10px">${stat('Lewat tahun '+p.tahun,p.jumlahTahun)}${stat('Dikira',p.dikira)}${p.ihsan?stat('Tempoh ihsan',p.ihsan):''}${stat('Baki semasa',p.baki+' / '+p.n,p.baki===p.n-1&&p.n>1?'amber':'')}${stat('Kesalahan dijana',p.kesalahan)}</div>
     <div class="muted" style="margin-bottom:8px">${p.n>1?`${p.lagi} lagi kelewatan Dikira tahun ini akan menjadi kesalahan "Lewat ke sekolah".`:'Setiap kelewatan Dikira menjadi kesalahan.'}${p.menunggu?` ${p.menunggu} rekod menunggu pengesahan.`:''} Baki tidak dibawa ke tahun baharu.</div>
     ${p.rekod.length?`<details ${p.rekod.length<=8?'open':''}><summary style="cursor:pointer" class="muted">Sejarah kelewatan (${p.rekod.length})</summary><div class="tw" style="margin-top:6px"><table class="tbl"><thead><tr><th>Tarikh</th><th>Sebab</th><th>Status</th><th>Direkod oleh</th></tr></thead><tbody>
-      ${p.rekod.map(x=>`<tr><td class="nowrap">${fmtD(x.Tarikh)} <span class="muted">${esc(x.Masa)}</span>${x.Arkib?' <span class="badge b-arkib">Arkib</span>':''}</td><td>${esc(x.Sebab||'-')}</td><td>${lwStatus(x)}${x.RekodID?' <span class="badge b-Ringan" title="Sebahagian kesalahan Lewat ke sekolah">Dijana</span>':''}</td><td>${esc(x.DirekodOleh)}</td></tr>`).join('')}</tbody></table></div></details>`:'<div class="muted">Tiada rekod lewat.</div>'}</div>`;
+      ${p.rekod.map(x=>`<tr><td class="nowrap">${fmtD(x.Tarikh)} <span class="muted">${masaLewatH(x)}</span>${x.Arkib?' <span class="badge b-arkib">Arkib</span>':''}</td><td>${esc(x.Sebab||'-')}</td><td>${lwStatus(x)}${x.RekodID?' <span class="badge b-Ringan" title="Sebahagian kesalahan Lewat ke sekolah">Dijana</span>':''}</td><td>${esc(x.DirekodOleh)}</td></tr>`).join('')}</tbody></table></div></details>`:'<div class="muted">Tiada rekod lewat.</div>'}</div>`;
 }
 
 /* =====================================================================
@@ -3053,7 +3090,7 @@ function renderDashboard(d){
   <div class="hero"><h2>${sl.i} ${salam}, ${esc(S.user.Nama)}</h2><p>${esc(jawatanUser())} · ${esc(tkh)} · Skop kiraan: ${esc(d.skop)}${ownOnly()?' · rekod yang anda masukkan sahaja':''}</p></div>
   ${d.lewat&&lewatOn()?`<div class="card lwDash"><div class="sp"><h3 style="margin:0">${ik('clock',1)}Lewat Hari Ini</h3><span class="muted">${esc(fmtD(d.lewat.tarikh))} · ${d.lewat.n} kelewatan Dikira = 1 kesalahan</span></div>
     <div class="grid g6" style="margin:10px 0 0">${stat('Sesi pagi · loceng '+locengSesi('PAGI'),d.lewat.PAGI.n,'click','data-lw="laporan"')}${stat('Sesi petang · loceng '+locengSesi('PETANG'),d.lewat.PETANG.n,'click','data-lw="laporan"')}
-      ${stat('Menunggu pengesahan',d.lewat.menunggu,(d.lewat.menunggu?'amber ':'')+(can('SAHKAN')?'click':''),can('SAHKAN')?'data-lw="sahkan"':'')}${stat('Satu lagi lewat = kesalahan',d.lewat.hampir,'click','data-lw="laporan"')}</div></div>`:''}
+      ${stat('Menunggu pengesahan',d.lewat.menunggu,(d.lewat.menunggu?'amber ':'')+(can('SAHKAN')?'click':''),can('SAHKAN')?'data-lw="sahkan"':'')}${stat('Satu lagi lewat = kesalahan',d.lewat.hampir,'click','data-lw="laporan"')}${d.lewat.ihsanMinit?stat('Tempoh ihsan (tidak dikira)',d.lewat.ihsan||0,'click','data-lw="laporan"'):''}</div></div>`:''}
   ${d.saya?`<div class="card"><h3>${ik('shield',1)}Rekod Yang Saya Hantar <span class="muted" style="font-weight:500;font-size:13px">· ${esc(d.skop)}</span></h3>
     ${d.rekodBolehRekod===false?'<div class="info warn" style="margin-bottom:10px">Jawatan anda tidak dibenarkan merekod kesalahan. Hubungi guru disiplin jika ini tidak betul.</div>':''}
     <div class="grid g6" style="margin:0">${stat('Jumlah dihantar',d.saya.dihantar,'click','data-st=""')}${stat('Hari ini',d.saya.hariIni)}${stat('Bulan ini',d.saya.bulanIni)}
@@ -3106,7 +3143,7 @@ function vRekod(){
   S.pick=[];
   const g=kesGroups(), {a,b}=had();
   $('#view').innerHTML = `
-  <div class="card"><h3>${ik('pen',1)}Rekod Kesalahan Murid</h3>
+  <div class="card"><div class="sp"><h3 style="margin:0">${ik('pen',1)}Rekod Kesalahan Murid</h3>${isGuru()?`<button class="btn sec sm" id="rBorangK" title="Borang kertas jika internet tidak dapat digunakan">${ik('printer',1)}Borang kecemasan</button>`:''}</div>
     <div class="row">
       <div><label for="rTarikh">Tarikh</label><input type="date" id="rTarikh" value="${today()}" max="${today()}"></div>
       <div><label for="rMasa">Masa</label><input type="time" id="rMasa" value="${nowHM()}"></div>
@@ -3986,6 +4023,70 @@ async function genCompare(){
     $('#cPrt').onclick=printCompare;
   }catch(e){ if(document.body.contains(out)) out.innerHTML=`<div class="card err">${esc(e.message)}</div>`; }
 }
+/* ---------- 17.65 (311): Analisis kelewatan (untuk mesyuarat) ---------- */
+function printAnalisisLewat(d){
+  const A=d.analisis||{}, J=d.jumlah||0, pc=n=>J?Math.round(n/J*1000)/10+'%':'-';
+  const bar=n=>`<div style="background:#e5e7eb;height:9px;border-radius:4px;min-width:90px"><div style="background:#1e3a8a;height:9px;border-radius:4px;width:${J?Math.max(2,Math.round(n/J*100)):0}%"></div></div>`;
+  const tbl=(h,L,tot)=>`<table class="pd-tbl"><thead><tr><th>${h}</th><th class="r" style="width:13%">Bilangan</th><th class="r" style="width:13%">Peratus</th><th style="width:30%"></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.nama)}</td><td class="r">${x.n}</td><td class="r">${pc(x.n)}</td><td>${bar(x.n)}</td></tr>`).join('')||'<tr><td colspan="4" class="c">Tiada data</td></tr>'}</tbody></table>`;
+  const hari=(d.ikutHari||[]).filter(x=>x.n||!['Sabtu','Ahad'].includes(x.nama)), hP=hari.slice().sort((a,b)=>b.n-a.n)[0], kP=(d.ikutKelas||[])[0];
+  const k5=(A.band||[])[0]?A.band[0].n:0, N=A.ihsanSemasa||0;
+  const sim=(A.simulasi||[]).map(x=>`<tr${x.ihsan===N?' style="font-weight:700;background:#fff7e0"':''}><td>${x.ihsan?x.ihsan+' minit':'Tiada tempoh ihsan'}${x.ihsan===N?' (tetapan semasa)':''}</td><td class="r">${x.dikira}</td><td class="r">${x.ihsanBil}</td><td class="r">${d.n>0?Math.floor(x.dikira/d.n):'-'}</td></tr>`).join('');
+  const pem=[hP&&hP.n?`Hari paling kerap: <b>${esc(hP.nama)}</b> (${hP.n} kelewatan, ${pc(hP.n)}).`:'',
+    kP?`Kelas paling kerap: <b>${esc(kP.nama)}</b> (${kP.n} kelewatan).`:'',
+    J?`${pc(k5)} kelewatan berlaku kurang daripada 5 minit selepas loceng.`:'',
+    (A.band||[]).length&&A.band[4].n?`${A.band[4].n} kelewatan (${pc(A.band[4].n)}) melebihi 30 minit: semak sebabnya.`:'',
+    A.tiadaMinit?`${A.tiadaMinit} rekod tanpa minit lewat (kelas tidak dikenal pasti sesinya).`:''].filter(Boolean);
+  printDoc({tajuk:'Analisis Kelewatan Murid',sub:fmtD(d.dari)+' – '+fmtD(d.hingga),
+    meta:[['Tempoh',fmtD(d.dari)+' – '+fmtD(d.hingga)],['Kelas',d.kelas||'Semua kelas'],['Sesi',d.sesi?labelSesi(d.sesi):'Semua'],['Loceng',`pagi ${d.loceng.PAGI} · petang ${d.loceng.PETANG}`],['Tempoh ihsan semasa',N?N+' minit':'Tiada'],['Kelewatan = 1 kesalahan',d.n+' kelewatan Dikira']],
+    badan:`<h4>A. Ringkasan</h4><table class="pd-tbl"><thead><tr><th class="c">Kelewatan disahkan</th><th class="c">Murid terlibat</th><th class="c">Dikira</th><th class="c">Tempoh ihsan</th><th class="c">Bersebab</th><th class="c">Purata minit lewat</th></tr></thead>
+      <tbody><tr><td class="c">${J}</td><td class="c">${A.muridUnik||0}</td><td class="c">${(A.kategori||{}).DIKIRA||0}</td><td class="c">${(A.kategori||{}).IHSAN||0}</td><td class="c">${(A.kategori||{}).BERSEBAB||0}</td><td class="c">${d.purataMinit==null?'-':d.purataMinit}</td></tr></tbody></table>
+    <h4>B. Mengikut Minit Lewat Selepas Loceng</h4>${tbl('Minit lewat',A.band||[])}
+    <h4>C. Kesan Tempoh Ihsan</h4><div class="pd-note" style="margin-bottom:4px">Bilangan kelewatan dalam tempoh ini (tidak termasuk Bersebab) yang akan Dikira atau masuk tempoh ihsan bagi setiap pilihan tempoh ihsan.</div>
+      <table class="pd-tbl"><thead><tr><th>Tempoh ihsan</th><th class="r">Akan Dikira</th><th class="r">Dalam tempoh ihsan</th><th class="r">Anggaran kesalahan "Lewat"</th></tr></thead><tbody>${sim}</tbody></table>
+    <h4>D. Mengikut Hari</h4>${tbl('Hari',hari)}
+    <h4>E. Mengikut Sesi dan Tingkatan</h4>${tbl('Sesi',[{nama:'Pagi',n:(A.sesi||{}).PAGI||0},{nama:'Petang',n:(A.sesi||{}).PETANG||0}])}${tbl('Tingkatan',A.tingkatan||[])}
+    <h4>F. Kelas Paling Kerap (10 teratas)</h4>${tbl('Kelas',(d.ikutKelas||[]).slice(0,10))}
+    <h4>G. Mengikut Sebab</h4>${tbl('Sebab',(d.ikutSebab||[]).slice(0,10))}
+    ${pem.length?`<h4>H. Pemerhatian</h4><ul style="margin:4px 0 0 18px;padding:0">${pem.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+    <div class="pd-note" style="margin-top:6px">Anggaran kesalahan ialah bilangan kelewatan Dikira dibahagi ${d.n} (dikira semula setiap tahun kalendar; anggaran sahaja).</div>`,
+    bil:J, tandatangan:[['Disediakan oleh',S.user.Nama,S.user.Jawatan||''],['Disahkan oleh','',S.set.JawatanPengesah||'Penolong Kanan HEM']]});
+}
+
+/* ---------- 17.65 (309): Borang kecemasan (kertas) bila tablet / internet tidak dapat digunakan ---------- */
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#lwBorangK,#rBorangK')) bukaBorangKecemasan(); });
+function bukaBorangKecemasan(){
+  modal('Borang kecemasan (kertas)',`<div class="muted" style="margin-bottom:8px">Cetak dan simpan di pintu pagar dan bilik disiplin. Gunakan hanya apabila tablet atau internet tidak dapat digunakan, kemudian masukkan rekod ke sistem secepat mungkin (guru boleh memilih tarikh dan menetapkan masa manual dalam Lewat Hari Ini).</div>
+    <label>Borang</label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0"><input type="checkbox" id="bkLw" checked> Lewat Hari Ini</label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0"><input type="checkbox" id="bkKs" checked> Rekod kesalahan (berserta senarai kod kesalahan)</label>
+    <div class="row"><div><label for="bkSs">Sesi (Lewat Hari Ini)</label><select id="bkSs"><option value="">Pagi dan petang</option><option value="PAGI">Pagi sahaja</option><option value="PETANG">Petang sahaja</option></select></div>
+      <div><label for="bkN">Helaian bagi setiap borang</label><select id="bkN">${[1,2,3,4,5,10].map(n=>`<option ${n===2?'selected':''}>${n}</option>`).join('')}</select></div></div>`,
+    [{t:'Batal',cls:'sec'},{t:'Cetak',fn:()=>{ const o={lw:$('#bkLw').checked,ks:$('#bkKs').checked,sesi:$('#bkSs').value,n:Number($('#bkN').value)||1}; if(!o.lw&&!o.ks){ toast('Pilih sekurang-kurangnya satu borang.','err'); return false; } closeModal(); cetakBorangKecemasan(o); }}]);
+}
+function cetakBorangKecemasan(o){
+  const N=ihsanMinit(), garis=n=>Array.from({length:n},(_,i)=>i+1);
+  const kaki=`<table class="pd-tbl" style="margin-top:8px"><tr><td style="width:50%">Disemak oleh guru: ______________________ &nbsp; Tarikh: __________</td><td>Dimasukkan ke sistem oleh: ______________________ &nbsp; Tarikh: __________</td></tr></table>`;
+  const H=[];
+  if(o.lw) (o.sesi?[o.sesi]:['PAGI','PETANG']).forEach(se=>{ for(let h=1;h<=o.n;h++){
+    const l=locengSesi(se);
+    H.push(pdHead('Borang Lewat Hari Ini (Kecemasan)','Sesi '+labelSesi(se)+' · loceng '+l+(N?' · tempoh ihsan '+N+' minit (hingga '+hmTambah(l,N)+')':''),[['Tarikh','____ / ____ / ________'],['Pengawas bertugas','______________________'],['Helaian',h+' / '+o.n],['Sesi',labelSesi(se)]])+
+      `<div class="pd-note">Tulis masa tiba sebenar (jam dan minit). Murid yang tiba sebelum loceng tidak perlu dicatat.</div>
+      <table class="pd-tbl"><thead><tr><th class="c" style="width:5%">Bil</th><th>Nama murid</th><th style="width:14%">Kelas</th><th style="width:11%">Masa tiba</th><th style="width:22%">Sebab (jika ada)</th><th style="width:14%">T/T pengawas</th></tr></thead>
+      <tbody>${garis(19).map(i=>`<tr style="height:9.2mm"><td class="c">${i}</td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</tbody></table>${kaki}`);
+  } });
+  if(o.ks){
+    for(let h=1;h<=o.n;h++) H.push(pdHead('Borang Rekod Kesalahan (Kecemasan)','Gunakan kod daripada Senarai Kod Kesalahan',[['Helaian',h+' / '+o.n],['Tempat / sesi','______________________']])+
+      `<table class="pd-tbl"><thead><tr><th class="c" style="width:5%">Bil</th><th style="width:13%">Tarikh / masa</th><th>Nama murid</th><th style="width:11%">Kelas</th><th style="width:9%">Kod</th><th style="width:15%">Tempat</th><th style="width:17%">Perekod (nama, T/T)</th></tr></thead>
+      <tbody>${garis(15).map(i=>`<tr style="height:11mm"><td class="c">${i}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</tbody></table>${kaki}`);
+    const g=kesGroups(); let no=0;
+    const baris=[]; g.forEach((L,nama)=>{ no++; L.forEach((k,j)=>baris.push(`<tr><td class="c"><b>${no}${L.length>1?'.'+(j+1):''}</b></td><td>${esc(nama)}</td><td>${esc(k.Butiran||'-')}</td></tr>`)); });
+    H.push(pdHead('Senarai Kod Kesalahan','Rujukan bagi Borang Rekod Kesalahan (Kecemasan)',[['Jumlah kesalahan',String(baris.length)]])+
+      `<table class="pd-tbl"><thead><tr><th class="c" style="width:9%">Kod</th><th style="width:38%">Kesalahan</th><th>Butiran</th></tr></thead><tbody>${baris.join('')||'<tr><td colspan="3" class="c">Tiada kesalahan aktif.</td></tr>'}</tbody></table>
+      <div class="pd-note">Kod mengikut senarai kesalahan semasa (${esc(fmtD(today()))}). Cetak semula jika senarai kesalahan berubah.</div>`);
+  }
+  printDoc({html:H.map((x,i)=>`<div style="${i<H.length-1?'break-after:page;':''}">${x}</div>`).join(''),akhir:false,audit:'Borang kecemasan (kertas)'});
+}
+
 function printCompare(){
   const {A,B,a,b,kesalahan}=S.cmp||{}; if(!a) return;
   const dl=(x,y)=>{ if(!y) return x?'baharu':'-'; const p=Math.round((x-y)/y*100); return (p>0?'+':'')+p+'%'; };
@@ -4338,10 +4439,32 @@ function vTetapan(){
   ({umum:tUmum,kesalahan:tKesalahan,kelas:tKelas,murid:tMurid,guru:()=>tUsers('GURU'),pengawas:()=>tUsers('PENGAWAS'),data:()=>tUsers('DATA'),jawatan:tJawatan,notif:tNotif,keselamatan:tKeselamatan,cuti:tCuti,sistem:tSistem,tahunbaru:tTahunBaru,kesihatan:tKesihatan,jenistindakan:tJenisTindakan,lokasi:tLokasi,frasa:tFrasa,sumber:tSumber,log:tLog})[S.tab]();
 }
 
+/* ---------- 17.63: Tetapan diurus oleh Portal SMKJD ---------- */
+function kadTetapanPortal(){
+  const s=S.set, ip=ikutPortalSet(s), B=[];
+  const ps=petaSesi(), nm={P:'Peralihan',1:'T1',2:'T2',3:'T3',4:'T4',5:'T5',6:'T6'};
+  const urut=['P','1','2','3','4','5','6'];
+  const sesiT=()=>'Pagi: '+(urut.filter(k=>ps[k]==='PAGI').map(k=>nm[k]).join(', ')||'-')+' · Petang: '+(urut.filter(k=>ps[k]==='PETANG').map(k=>nm[k]).join(', ')||'-');
+  let cuti=[]; try{ cuti=JSON.parse(s.CutiSekolah||'[]')||[]; }catch(e){}
+  if(ip.sekolah) B.push(['building','Nama sekolah',s.NamaSekolah]);
+  if(ip.kepala) B.push(['file','Kepala surat',[s.NamaPenuhSekolah,s.AlamatSekolah,s.NoTelefon&&('Tel: '+s.NoTelefon),s.Emel].filter(Boolean).join(' · ')]);
+  if(ip.logo) B.push(['camera','Logo sekolah','Logo daripada portal']);
+  if(ip.latar) B.push(['camera','Gambar latar','Latar log masuk & aplikasi daripada portal']);
+  if(ip.takwim) B.push(['cal','Takwim cuti',cuti.length+' tempoh cuti']);
+  if(ip.sesi) B.push(['clock','Sesi & loceng',sesiT()+' · Loceng pagi '+(s.LocengPagi||'-')+', petang '+(s.LocengPetang||'-')]);
+  if(ip.tahun) B.push(['cal','Tahun akademik',s.TahunAkademik||ip.tahun]);
+  if(S.indukPortal) B.push(['grad','Senarai murid & kelas','Diurus dalam Portal → Senarai Murid']);
+  if(!B.length) return '';
+  return `<div class="card tpPortal"><h3>${ik('lock',1)}Tetapan diurus oleh Portal SMKJD</h3>
+    <div class="muted" style="margin:-4px 0 10px">Tetapan berikut ditetapkan di Portal SMKJD dan dikemas kini ke sistem ini secara automatik${ip.masa?` (terakhir ${esc(String(ip.masa).slice(0,16).replace('T',' '))})`:''}. Tetapan ini <b>dikunci</b> dalam SPKRM.</div>
+    <div class="tpGrid">${B.map(x=>`<div class="tpItem">${ik(x[0],1)}<div><div class="tpLbl">${esc(x[1])}</div><div>${esc(x[2]||'-')}</div></div></div>`).join('')}</div>
+    <div class="info" style="margin-top:10px"><b>Untuk mengubah tetapan ini dalam SPKRM</b>, pentadbir Portal perlu melepaskannya terlebih dahulu: <b>Portal SMKJD → Pentadbir → Takwim &amp; sekolah → Lepaskan (setiap sistem urus sendiri)</b>${S.indukPortal?'; senarai murid: <b>Portal SMKJD → Senarai Murid → Lepaskan senarai induk</b>':''}. Selagi belum dilepaskan, ubah nilai di Portal; perubahan sampai ke sistem ini secara automatik.</div></div>`;
+}
+
 /* ---------- Umum & Logo ---------- */
 function tUmum(){
   const s=S.set;
-  $('#tBody').innerHTML = `
+  $('#tBody').innerHTML = `${kadTetapanPortal()}
   <div class="grid g2">
   <div class="card"><h3>Maklumat Sekolah</h3>
     <label for="sSek">Nama sekolah</label><input id="sSek" value="${esc(s.NamaSekolah)}" ${dikunciPortal(s,'NamaSekolah')?'disabled title="Diurus oleh Portal SMKJD"':''}>${dikunciPortal(s,'NamaSekolah')?'<div class="muted">Diurus oleh Portal SMKJD (Tetapan sekolah).</div>':''}
@@ -4407,6 +4530,8 @@ function tUmum(){
     </div>
     <h3 style="margin-top:20px">Lewat Hari Ini</h3>
     <div class="row"><div><label for="sLW">Bilangan kelewatan "Dikira" bagi satu kesalahan "Lewat ke sekolah"</label>${medanNombor('LewatSetiap','sLW')}</div></div>
+    <div class="row"><div><label for="sIH">Tempoh ihsan selepas loceng (minit)</label>${medanNombor('LewatIhsanMinit','sIH')}</div></div>
+    <div class="muted">Murid yang tiba <b>kurang daripada</b> tempoh ini selepas loceng tetap dicatat dalam Lewat Hari Ini, tetapi diberi kategori <b>Tempoh ihsan</b> dan tidak dikira ke arah kesalahan "Lewat ke sekolah". Cth. 5 minit dengan loceng 1:00 petang: 1:04 = tempoh ihsan, 1:05 = dikira. 0 = tiada tempoh ihsan. Hanya rekod baharu (atau rekod yang masanya diubah) terkesan.</div>
     <div class="muted">Dikira bagi setiap tahun kalendar (baki tidak dibawa ke tahun baharu). Perubahan hanya digunakan bagi kumpulan kelewatan baharu; kesalahan yang telah dijana tidak berubah.</div>
     <h4 style="margin:14px 0 4px">Sesi persekolahan</h4>
     <div class="row"><div><label for="sLP">Loceng masuk sesi pagi</label><input type="time" id="sLP" value="${esc(s.LocengPagi||'07:25')}"></div><div><label for="sLT">Loceng masuk sesi petang</label><input type="time" id="sLT" value="${esc(s.LocengPetang||'13:00')}"></div></div>
@@ -4428,6 +4553,10 @@ function tUmum(){
       <div><label for="tbR">Tamat tugas jika tiada aktiviti (minit)</label>${medanNombor('TabRehatMinit','tbR')}</div>
       <div><label for="tbL">Mod latihan tablet</label><select id="tbL"><option value="TIDAK">Tidak (data sebenar)</option><option value="YA" ${s.TabLatihan==='YA'?'selected':''}>Ya — data latihan sahaja</option></select></div>
       <div><label for="tbB">Bunyi semasa menanda</label><select id="tbB"><option value="YA">Ya</option><option value="TIDAK" ${s.TabBunyi==='TIDAK'?'selected':''}>Tidak</option></select></div></div>
+    <div class="row">
+      <div><label for="tbKG">Kod guru untuk mengubah masa di tablet (4–8 digit)</label><input id="tbKG" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="${s.KodGuruLewat==='ADA'?'Sudah ditetapkan — biarkan kosong jika tidak ditukar':'Belum ditetapkan'}"></div>
+      <div><label for="tbKGB">&nbsp;</label><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="tbKGB" style="width:auto;min-height:0"> Buang kod (tablet tidak boleh mengubah masa)</label></div></div>
+    <div class="muted">Masa lewat direkod secara automatik. Di tablet, masa hanya boleh diubah oleh guru dengan memasukkan kod ini; rekod ditanda "masa manual". Jika kod salah, masa automatik digunakan. Dalam Lewat Hari Ini di sistem ini, guru boleh terus menekan masa pada senarai sebelum menghantar.</div>
     <h3 style="margin-top:20px">Kebenaran Pengawas (lalai)</h3>
     <div class="muted">Digunakan bagi pengawas yang jawatannya belum ditetapkan kebenaran di tab <b>${ik('award',1)}Jawatan</b>.</div>
     <label for="sPR">Pengawas boleh merekod kesalahan</label>
@@ -4452,8 +4581,8 @@ function tUmum(){
     try{
       const r=await simpanTetapan({NamaSekolah:$('#sSek').value,NamaSistem:$('#sSys').value,
         AlamatSekolah:$('#sAlm').value,NoTelefon:$('#sTel').value,Emel:$('#sEml').value,KodSekolah:$('#sKod').value,
-        JawatanPengesah:$('#sJwt').value,CetakSulit:$('#sSlt').value,MoeisSetiap:$('#sMN').value,LewatSetiap:$('#sLW').value,LocengPagi:$('#sLP').value,LocengPetang:$('#sLT').value,RingkasanLewat:$('#sRL').value,RingkasanLewatMinit:$('#sRM').value,
-        TabPaparan:$('#tbP').value,TabSesi:$('#tbS').value,TabTukarSesi:$('#tbT').value,TabHantarMinit:$('#tbHM').value,TabHantarBil:$('#tbHB').value,TabRehatMinit:$('#tbR').value,TabBunyi:$('#tbB').value,TabLatihan:$('#tbL').value,
+        JawatanPengesah:$('#sJwt').value,CetakSulit:$('#sSlt').value,MoeisSetiap:$('#sMN').value,LewatSetiap:$('#sLW').value,LewatIhsanMinit:$('#sIH').value,LocengPagi:$('#sLP').value,LocengPetang:$('#sLT').value,RingkasanLewat:$('#sRL').value,RingkasanLewatMinit:$('#sRM').value,
+        TabPaparan:$('#tbP').value,TabSesi:$('#tbS').value,TabTukarSesi:$('#tbT').value,TabHantarMinit:$('#tbHM').value,TabHantarBil:$('#tbHB').value,TabRehatMinit:$('#tbR').value,TabBunyi:$('#tbB').value,TabLatihan:$('#tbL').value,...($('#tbKGB').checked?{KodGuruLewat:'-'}:($('#tbKG').value.trim()?{KodGuruLewat:$('#tbKG').value.trim()}:{})),
         SesiTingkatan:['P','1','2','3','4','5','6'].map(t=>{ const el=document.querySelector(`[data-st="${t}"]`); return t+':'+(el?el.value:(petaSesi()[t]||'PAGI')); }).join(','),MoeisSkop:$('#sMS').value,LoginOverlay:$('#bgOv').value,AppOverlay:$('#abOv').value,HadRingan:$('#sA').value,HadSederhana:$('#sB').value,HadBerat:$('#sC').value,
         SkopKiraan:$('#sSkop').value,PengawasRekod:$('#sPR').value,PengawasLihat:$('#sPL').value,PengesahanPengawas:$('#sPS').value});
       S.set=(r&&r.settings)||r||S.set; applyBrand(S.set.NamaSekolah,S.set.NamaSistem,S.logo); renderNav();
@@ -4576,7 +4705,7 @@ function tKelas(){
   $('#tBody').innerHTML = `
   <div class="card" data-induk><h3>Senarai Kelas</h3>${notaInduk()}
     <div class="toolbar"><button class="btn amb" id="cPromo">${ik('up',1)}Naik Kelas Hujung Tahun</button></div>
-    <div class="row" style="max-width:520px"><div><input id="cNew" placeholder="Nama kelas baharu, cth. 1 Amanah"></div><button class="btn" id="cAdd">+ Tambah</button></div>
+    <div class="row" style="max-width:760px"><div><input id="cNew" placeholder="Nama kelas baharu, cth. 1 Amanah"></div><button class="btn" id="cAdd">+ Tambah</button></div>
     <div class="muted" style="margin:8px 0 12px">Menukar nama kelas akan turut mengemas kini kelas semua murid dalam kelas tersebut. Rekod kesalahan lama kekal dengan nama kelas asal.</div>
     <div class="tw"><table class="tbl"><thead><tr><th>Kelas</th><th class="right">Bil. murid</th><th></th></tr></thead><tbody>
     ${S.kelas.length?S.kelas.map(k=>`<tr><td>${esc(k)}</td><td class="right">${cnt[k]||0}</td><td class="right nowrap">
@@ -5224,10 +5353,10 @@ function tKeselamatan(){
 /* ---------- Kalendar cuti sekolah ---------- */
 function tCuti(){
   const L=(S.set.CutiSekolah||[]).map(x=>Object.assign({},x));
-  $('#tBody').innerHTML=`<div class="card" style="max-width:900px"><h3>${ik('cal',1)}Kalendar Cuti Sekolah</h3>
+  $('#tBody').innerHTML=`<div class="card" style="max-width:1100px"><h3>${ik('cal',1)}Kalendar Cuti Sekolah</h3>
     <div class="info" style="margin-bottom:12px">Apabila guru atau pengawas merekod kesalahan pada <b>hujung minggu</b> atau <b>hari cuti</b> dalam senarai ini, sistem akan memaparkan amaran dan meminta pengesahan tarikh. Ini membantu mengelakkan salah pilih tarikh. Rekod masih boleh disimpan (cth. program sekolah pada hari cuti).</div>
     <label for="cHM">Hujung minggu</label>
-    <select id="cHM" style="max-width:320px"><option value="SAB_AHD" ${S.set.HujungMinggu!=='JUM_SAB'?'selected':''}>Sabtu & Ahad</option><option value="JUM_SAB" ${S.set.HujungMinggu==='JUM_SAB'?'selected':''}>Jumaat & Sabtu (Kedah, Kelantan, Terengganu)</option></select>
+    <select id="cHM" style="max-width:480px"><option value="SAB_AHD" ${S.set.HujungMinggu!=='JUM_SAB'?'selected':''}>Sabtu & Ahad</option><option value="JUM_SAB" ${S.set.HujungMinggu==='JUM_SAB'?'selected':''}>Jumaat & Sabtu (Kedah, Kelantan, Terengganu)</option></select>
     <div class="tw" style="margin-top:12px"><table class="tbl"><thead><tr><th>#</th><th>Nama cuti</th><th>Dari</th><th>Hingga</th><th></th></tr></thead><tbody id="cB"></tbody></table></div>
     <div class="toolbar" style="margin-top:10px;justify-content:space-between"><button class="btn sec" id="cAdd">+ Tambah cuti</button><button class="btn" id="cSave">${ik('save',1)}Simpan</button></div></div>`;
   const draw=()=>{
@@ -5299,7 +5428,7 @@ async function tTahunBaru(){
     <div class="info" style="margin-bottom:12px">Ikut langkah mengikut turutan pada awal tahun. Langkah yang selesai ditanda ${ik('check',1)}untuk sesi ini.</div>
     <div class="wiz">
       ${st(ik('calc'),S.wiz.p,'Peringatan akhir tahun kepada guru',[`Mulai bulan yang ditetapkan, setiap guru menerima peringatan (semasa log masuk dan dalam ringkasan mingguan) untuk menyelesaikan kemasukan MOEIS. ${S.set.PeringatanDihantar?'':''}`,
-        `<div class="row" style="max-width:520px;align-items:flex-end"><div><label for="wPM">Peringatan bermula</label><select id="wPM">${['Tidak aktif','Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'].map((m,i)=>`<option value="${i}" ${String(i)===String(S.set.PeringatanAkhirTahun??'11')?'selected':''}>${m}</option>`).join('')}</select></div>
+        `<div class="row" style="max-width:760px;align-items:flex-end"><div><label for="wPM">Peringatan bermula</label><select id="wPM">${['Tidak aktif','Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'].map((m,i)=>`<option value="${i}" ${String(i)===String(S.set.PeringatanAkhirTahun??'11')?'selected':''}>${m}</option>`).join('')}</select></div>
         <button class="btn sm sec" id="wPMs">${ik('save',1)}Simpan</button><button class="btn sm amb" id="wPH">${ik('mega',1)}Hantar peringatan sekarang</button></div>`])}
       ${st(1,S.wiz.b,'Buat sandaran data',[`Salinan penuh Google Sheet sebelum sebarang perubahan. Sandaran terakhir: ${d.sandaran.terakhir?fmtD(d.sandaran.terakhir):'belum pernah'}.`,('<button class="btn sm" id="w1">'+ik('save',1)+'Sandaran Sekarang</button>')])}
       ${st(2,S.wiz.n,'Naik kelas & arkib murid tamat',['Pindahkan murid ke kelas baharu. Murid Tingkatan 5 (tamat) dipindah ke Murid Arkib.',('<button class="btn sm amb" id="w2">'+ik('up',1)+'Buka Naik Kelas</button>')])}
